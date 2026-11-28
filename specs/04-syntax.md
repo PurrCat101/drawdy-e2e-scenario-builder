@@ -73,7 +73,9 @@ The README's "Text syntax" is the user's guide to the same rules.
 - **SYN-20** `Step (a | b) > Step (c | d)`: steps separated by `>`, choices in
   parentheses separated by `|`. `!label` ends negative, `-label` is negative and
   continues, `~N label` loops back to step N (`~` alone: the same step), options in
-  `[ ]` as `P1 tag=x need=a,b max=2` (`need`: `,` and, `/` or, `!` not).
+  `[ ]` as `P1 tag=x need=a,b max=2` (`need`: `,` and, `/` or, `!` not). A line that
+  starts with `#` or `//` is a comment here too (SYN-10): it is dropped before the text is
+  read, so a note of only comments has no step.
 - **SYN-21** A first word `@all`, `@pair` or `@min` picks the mode for that
   text, over the panel's switch.
 - **SYN-22** Two things of version 0.5.0 are gone with EP (CALC-39) and are read, said so,

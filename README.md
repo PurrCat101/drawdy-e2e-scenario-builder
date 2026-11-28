@@ -371,7 +371,8 @@ Select Products (Shirt | Shoes) > Add to Shopping Cart (Added | !Out of stock) >
 | `@all` `@pair` `@min` (first word) | the mode, instead of the panel's switch |
 
 A text is read in the block form when any line starts with a number or a `- `
-bullet, and as the one-line form otherwise.
+bullet, and as the one-line form otherwise. In both forms a line that starts with
+`#` or `//` is a comment.
 
 ### Reading problems
 

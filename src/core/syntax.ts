@@ -186,12 +186,13 @@ export function parseFlowText(text: string, opts: ParseOptions = {}): ParseResul
         const r = parseBlocks(src, id, warnings);
         return { flow: { steps: r.steps }, format: "blocks", marked, mode: null, title: r.title, warnings };
     }
-    // compact: drop the @builder / @title lines, the rest is the one-liner
+    // compact: drop the comments and the @builder / @title lines, the rest is the one-liner
     let title = "";
     const body = src
         .split("\n")
         .filter((l) => {
             const t = l.trim();
+            if (isComment(t)) return false;
             const tm = t.match(/^@title\b\s*(.*)$/i);
             if (tm) {
                 title = oneLine(tm[1]);

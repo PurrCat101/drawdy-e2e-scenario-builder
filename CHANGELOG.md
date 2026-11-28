@@ -27,6 +27,11 @@ The panel is easier to use without learning it first.
   interactive decision table.
 - The status line wraps long messages, and screen readers announce it.
 
+### Fixed
+
+- A comment line (`#` or `//`) in the one-line form was read as part of a step, so a
+  note with only comments drew a step named after the comment.
+
 ## 0.7.0
 
 ### Read this before upgrading

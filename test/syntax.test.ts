@@ -194,6 +194,25 @@ test("SYN-10: comments and blank lines are ignored", () => {
     assert.equal(r.flow.steps[0].conds.length, 1);
 });
 
+test("SYN-10 SYN-20: comment lines are ignored in the one-line form too", () => {
+    // a note with nothing but comments has no step: it once gave a step named after the comment
+    for (const text of ["@builder\n# only a comment", "@builder\n// only a comment\n\n  # another"]) {
+        const r = parseFlowText(text);
+        assert.deepEqual(r.flow.steps, [], text);
+        assert.deepEqual(r.warnings, ["No step found"]);
+    }
+    // comments before, between and after the one-liner change nothing, even with `>`, `|` or @ words in them
+    const plain = parseFlowText("@builder\n@all Login (ok | !fail)\n> Pay");
+    const commented = parseFlowText(
+        "@builder\n# a > b (x | y)\n@all Login (ok | !fail)\n  // @title not this\n> Pay\n# end"
+    );
+    assert.deepEqual(commented, plain);
+    assert.equal(commented.mode, "all");
+    assert.deepEqual(commented.flow.steps.map((s) => s.name), ["Login", "Pay"]);
+    // only a line that starts with # or // is a comment: inside a line they are text
+    assert.equal(parseFlowText("Open http://a (item #1 | none)").flow.steps[0].conds[0].label, "item #1");
+});
+
 test("SYN-30 SYN-31: mistakes are reported with their line", () => {
     const r = parseFlowText(`@builder
 @mod pair
