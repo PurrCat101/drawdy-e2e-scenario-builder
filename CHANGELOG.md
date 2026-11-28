@@ -26,6 +26,10 @@ The panel is easier to use without learning it first.
 - Scenario counts for several selected flow notes, a scenario frame, a flow frame and an
   interactive decision table.
 - The status line wraps long messages, and screen readers announce it.
+- **The README is a start page.** It shows a quick start (with a GIF) and what the
+  extension can do, and links to `docs/` for the details: the panel, the syntax, writing
+  good flows, modes and scenario IDs, the decision table. The check before a release and
+  the tests are in `CONTRIBUTING.md`. New screenshots.
 
 ### Fixed
 

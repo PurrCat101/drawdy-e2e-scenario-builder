@@ -7,7 +7,7 @@
 // do for each kind of selection, which is where the bugs have been.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as driver from "../src/index.ts";
 import { parseFlowText } from "../src/core/syntax.ts";
@@ -1695,7 +1695,8 @@ test("UI-14: panel: the clipboard message copies and reports", () => {
 test("UI-20: one word for one thing: the user sees \"scenario\", never \"case\"", async () => {
     const word = /\b(test )?cases?\b/i;
     // the files people read ("letter case" is something else)
-    for (const f of ["../README.md", "../src/core/templates.ts"]) {
+    const docs = readdirSync(new URL("../docs/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => "../docs/" + f);
+    for (const f of ["../README.md", "../CONTRIBUTING.md", ...docs, "../src/core/templates.ts"]) {
         const text = readFileSync(new URL(f, import.meta.url), "utf8").replace(/letter case/g, "");
         const hit = text.split("\n").find((l) => word.test(l) && !/^## /.test(l));
         assert.ok(!hit, f + ": " + hit);
@@ -1724,7 +1725,7 @@ test("UI-20: one word for one thing: the user sees \"scenario\", never \"case\""
 
 test("UI-21: no Thai text is left in what the user sees", () => {
     const thai = /[฀-๿]/;
-    for (const f of ["../editor/panel.html", "../src/index.ts", "../src/core/syntax.ts", "../src/scenarioBoard.ts", "../src/core/scenarioText.ts", "../src/render.ts", "../README.md"])
+    for (const f of ["../editor/panel.html", "../src/index.ts", "../src/core/syntax.ts", "../src/scenarioBoard.ts", "../src/core/scenarioText.ts", "../src/render.ts", "../README.md", "../CONTRIBUTING.md", ...readdirSync(new URL("../docs/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => "../docs/" + f)])
         assert.ok(!thai.test(readFileSync(new URL(f, import.meta.url), "utf8")), f);
 });
 

@@ -1,7 +1,7 @@
 # 04 · Syntax
 
 The text a flow is written in. Code: `src/core/syntax.ts` (`parseFlowText`, `formatFlow`).
-The README's "Text syntax" is the user's guide to the same rules.
+`docs/syntax.md` is the user's guide to the same rules.
 
 ## The note
 
@@ -112,6 +112,6 @@ The README's "Text syntax" is the user's guide to the same rules.
   `#` lines explain the syntax and do not change the flow. Every step has an expected
   result (`expect:`), on the step or on each of its choices, written as a value to assert
   (a number, a status, a code), and the test data is concrete (such as `user_001`), so
-  the note can be turned into automated tests as it is. The README's syntax example is
-  this note's text, word for word, so the README and the extension teach the same
-  example; the README's short examples at the top are lines of it.
+  the note can be turned into automated tests as it is. The syntax example of
+  `docs/syntax.md` is this note's text, word for word, so the docs and the extension teach
+  the same example; the README's short example is lines of it and reads without warnings.

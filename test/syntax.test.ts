@@ -6,7 +6,7 @@
 // All 231 / Pairwise 17 / Each-Choice 11.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { formatFlow, hasMarker, needFromWords, needToWords, parseFlowText } from "../src/core/syntax.ts";
 import { generate, pick } from "../src/core/scenarios.ts";
@@ -745,11 +745,13 @@ test("CALC-41: a happy scenario that passes a [negative] choice says so in its t
     assert.ok(titles.some((x: string) => /Happy/.test(x) && !/via negative/.test(x)));
 });
 
-/* ------------------- the worked examples in the README --------------------- */
+/* ------------------- the worked examples in the user docs ------------------- */
 
-test("CALC-04 CALC-11: README: the worked counting examples are in the README and give the numbers it states", () => {
-    // a Windows checkout (autocrlf) turns README into CRLF; template literals below are always LF
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+/** A user doc, with LF endings (a Windows checkout with autocrlf has CRLF). */
+const doc = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+test("CALC-04 CALC-11: docs/modes.md: the worked counting examples are there and give the numbers it states", () => {
+    const readme = doc("docs/modes.md");
     const A = `1. Sign in
 - ok
 - failed -> end
@@ -766,8 +768,8 @@ test("CALC-04 CALC-11: README: the worked counting examples are in the README an
 2. Buy a premium item
 - allowed [needs lv2]
 - blocked -> end [needs lv1]`;
-    assert.ok(readme.includes(A), "example A is in the README, word for word");
-    assert.ok(readme.includes(B), "example B is in the README, word for word");
+    assert.ok(readme.includes(A), "example A is in docs/modes.md, word for word");
+    assert.ok(readme.includes(B), "example B is in docs/modes.md, word for word");
 
     const a = generate(parseFlowText(A).flow);
     assert.equal(a.list.length, 9);
@@ -788,38 +790,60 @@ test("CALC-04 CALC-11: README: the worked counting examples are in the README an
     assert.deepEqual(b.list.map((s) => s.type).sort(), ["happy", "neg"]);
 });
 
-test("SYN-41: README: the syntax example is the starter template, word for word", () => {
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+test("SYN-41: docs/syntax.md has the starter template word for word; the README's example is lines of it", () => {
+    const syntax = doc("docs/syntax.md");
     const text = TEMPLATES[0].text.trimEnd();
-    assert.ok(readme.includes(text), "the whole starter template is in the README");
-    // the short example at the top is the first steps of it: every line is a line of the template
-    const top = readme.slice(readme.indexOf("```\n@builder") + 4, readme.indexOf("```", readme.indexOf("```\n@builder") + 4));
+    assert.ok(syntax.includes(text), "the whole starter template is in docs/syntax.md");
+    // the short example in the README: every line is a line of the template, and it reads without warnings
+    const readme = doc("README.md");
+    const at = readme.indexOf("```\n@builder") + 4;
+    const top = readme.slice(at, readme.indexOf("```", at));
     const lines = new Set(text.split("\n"));
     for (const l of top.split("\n").filter((x) => x.trim())) assert.ok(lines.has(l), `not in the template: ${l}`);
+    assert.deepEqual(parseFlowText(top).warnings, []);
     // the one-line form example reads without warnings
-    const one = readme.match(/```\n(@builder\n[^\n]+ > [^\n]+)\n```/);
+    const one = syntax.match(/```\n(@builder\n[^\n]+ > [^\n]+)\n```/);
     assert.ok(one, "a one-line example");
     const r = parseFlowText(one![1]);
     assert.deepEqual(r.warnings, []);
     assert.ok(r.flow.steps.length >= 3);
 });
 
-test("README: every link in the contents points at a heading of the README", () => {
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+test("TEST-14: every link between the user docs points at a file and a heading that exist", () => {
+    const files = ["README.md", "CONTRIBUTING.md", ...readdirSync(new URL("../docs/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => "docs/" + f)];
+    assert.ok(files.length >= 7, files.join(", "));
+    // GitHub's anchors: lower case, punctuation dropped, spaces as dashes
     const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9 _-]/g, "").replace(/ /g, "-");
-    const heads = new Set<string>();
-    let fence = false;
-    for (const l of readme.split("\n")) {
-        if (l.startsWith("```")) fence = !fence;
-        const m = !fence && l.match(/^#{2,4} (.+)$/);
-        if (m) heads.add(slug(m[1]));
+    const headsOf = (path: string) => {
+        const heads = new Set<string>();
+        let fence = false;
+        for (const l of doc(path).split("\n")) {
+            if (l.startsWith("```")) fence = !fence;
+            const m = !fence && l.match(/^#{1,4} (.+)$/);
+            if (m) heads.add(slug(m[1]));
+        }
+        return heads;
+    };
+    const exists = (path: string) => { try { readFileSync(new URL("../" + path, import.meta.url)); return true; } catch { return false; } };
+    let links = 0;
+    for (const f of files) {
+        const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : "";
+        for (const m of doc(f).matchAll(/\]\(([^)\s]+)\)/g)) {
+            const href = m[1];
+            if (/^[a-z]+:/.test(href)) continue;
+            const [file, anchor] = href.split("#");
+            const target = file ? new URL(file, "http://x/" + dir).pathname.slice(1) : f;
+            assert.ok(exists(target), `${f}: ${href} points at a file that does not exist`);
+            if (anchor) assert.ok(headsOf(target).has(anchor), `${f}: ${href} points at no heading of ${target}`);
+            links++;
+        }
     }
-    const toc = readme.slice(readme.indexOf("## Contents"), readme.indexOf("\n## Terms"));
-    const links = [...toc.matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]);
-    assert.ok(links.length >= 15, "the contents has links");
-    for (const a of links) assert.ok(heads.has(a), `no heading for #${a}`);
-    // and every heading is in the contents
-    for (const h of heads) if (h !== "contents") assert.ok(links.includes(h), `#${h} is not in the contents`);
+    assert.ok(links >= 20, "links checked: " + links);
+    // every page of docs/ is reached from the README, and leads back to it
+    for (const f of files.filter((x) => x.startsWith("docs/"))) {
+        assert.ok(doc("README.md").includes("(" + f + ")") || doc("README.md").includes("(" + f + "#"), `the README links to ${f}`);
+        assert.ok(doc(f).includes("](../README.md)"), `${f} links back to the README`);
+    }
 });
 
 test("CALC-21 CALC-64: past 1,000 paths: the late choices are found, and the message says what was done", () => {
