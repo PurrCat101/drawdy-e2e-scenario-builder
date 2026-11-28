@@ -202,10 +202,10 @@ test("UI-06 UI-18: the buttons are in two groups, Draw and Tables, each table wi
     const block = html.slice(html.indexOf('<div class="grp">Draw'), html.indexOf('<div class="more">'));
     // headings and buttons, in the order the user sees them
     const order = [...block.matchAll(/<div class="grp">([^<]+)<\/div>|<button id="([a-z]+)"/g)].map((m) => m[1] ?? m[2]);
-    assert.deepEqual(order, ["Draw", "board", "flow", "scenarios", "flowcards", "Tables", "table", "copy", "decision", "copydecision", "decisionhtml", "stepslist", "copysteps"]);
+    assert.deepEqual(order, ["Draw", "board", "scflow", "sconly", "flow", "scenarios", "flowcards", "Tables", "table", "copy", "decision", "copydecision", "decisionhtml", "stepslist", "copysteps"]);
     const label = (id: string) => block.match(new RegExp(`<button id="${id}"[^>]*>([^<]*)</button>`))![1];
     assert.deepEqual(order.filter((x) => !/^[A-Z]/.test(x)).map(label), [
-        "Flow + Scenarios", "Flow", "Scenarios", "Per scenario", "Test steps", "Copy", "Decision table", "Copy", "Decision table (interactive)", "Steps list", "Copy",
+        "Flow + Scenarios", "Scenario flow + steps", "Scenario flow", "Flow", "Scenarios", "Flow per scenario", "Test steps", "Copy", "Decision table", "Copy", "Decision table (interactive)", "Flow checklist", "Copy",
     ]);
     // Flow + Scenarios is the primary button
     assert.match(block, /<button id="board" class="primary-btn"/);
@@ -405,7 +405,7 @@ test("DRV-20: a selection wins over the text left in the panel", async () => {
     await h.action("copy", "s1 > s2 > s3 > s4");
     const clip = h.lastClip();
     assert.equal(clip.scenarios, 1);
-    assert.match(clip.text, /^Scenario\t#\tStep\tCondition\tSetup\tTest data\tExpected result\n/);
+    assert.match(clip.text, /^Scenario\t#\tStep\tChoice\tSetup\tTest data\tExpected result\n/);
     assert.ok(!clip.text.includes("s4"));
 });
 
@@ -443,7 +443,7 @@ test("DRV-23 OUT-24: Flow on a scenario note draws that scenario's flow and its 
     assert.ok(added.some((f) => f.meta?.e2eScenarioTable));
 });
 
-test("DRV-60 UI-34: Flow only on a scenario note draws its flow and no test steps table", async () => {
+test("DRV-60 UI-34: Scenario flow on a scenario note draws its flow and no test steps table", async () => {
     const h = await drawn();
     const before = boardShapes(h).length;
     h.select(h.idOf(scenarioNotes(h)[0]));
@@ -479,9 +479,8 @@ test("UI-31: Scenarios on a scenario note does not draw anything (the panel disa
     h.select(h.idOf(scenarioNotes(h)[0]));
     const before = h.scene.size;
     await h.action("scenarios", "");
-    // only a hint note, no scenarios or flow
     assert.ok(boardShapes(h).every((f) => !(f.meta?.e2eScenarios && f.name.includes("(2)"))));
-    assert.ok(h.scene.size - before <= 1);
+    assert.equal(h.scene.size, before, "nothing drawn");
 });
 
 test("CALC-30: mode: the same flow in All gives more scenarios than in Each", async () => {
@@ -749,7 +748,7 @@ test("DRV-58: Copy decision table has no limit of 60: every scenario is one more
     assert.ok(clip.scenarios > 60, `${clip.scenarios} scenarios`);
     const rows = clip.text.split("\n").map((r: string) => r.split("\t"));
     // the head row is the scenario IDs (OUT-64), each column with its own
-    assert.deepEqual(rows[0].slice(0, 3), ["Condition", "Combination", "TSS-001"]);
+    assert.deepEqual(rows[0].slice(0, 3), ["Step", "Choice", "TSS-001"]);
     assert.equal(rows[0].length, 2 + clip.scenarios);
     assert.ok(rows.every((r: string[]) => r.length === rows[0].length), "every row is as wide as the head");
     assert.equal(rows[1][1], "Group");
@@ -769,7 +768,7 @@ test("DRV-58 CALC-94: Copy decision table copies a flow with no step that decide
     const h = await makeHost();
     await h.action("copydecision", "@builder\n1. A\n   - only\n2. B\n", "pair");
     const clip = h.lastClip();
-    assert.match(clip.text, /^Condition\tCombination\tTSS-001\n/);
+    assert.match(clip.text, /^Step\tChoice\tTSS-001\n/);
     assert.match(clip.warning, /^Warning: no step has two or more choices/);
     await h.action("copydecision", TEMPLATES[0].text, "pair");
     assert.equal(h.lastClip().warning, undefined, "a flow that decides has no warning");
@@ -786,22 +785,22 @@ const REQ_FLOW = `@builder
    - paid
 `;
 
-test("DRV-61 OUT-67: Steps list draws one table (no frame) with every step and choice of the flow, and a Req column", async () => {
+test("DRV-61 OUT-67: Flow checklist draws one table (no frame) with every step and choice of the flow, and a Req column", async () => {
     const h = await makeHost();
     await h.action("stepslist", REQ_FLOW, "pair");
     const frames = stepsFrames(h);
     assert.equal(frames.length, 1);
     assert.equal(h.find((e) => e.type === "frame").length, 0, "no frame around the steps list");
-    assert.equal(frames[0].name, "Steps list · 3 steps");
+    assert.equal(frames[0].name, "Flow checklist · 3 steps");
     const rows = frames[0].meta.tsv.split("\n").map((r: string) => r.split("\t"));
-    assert.deepEqual(rows[0], ["#", "Step", "Condition", "Setup", "Test data", "Expected result", "Req"]);
+    assert.deepEqual(rows[0], ["#", "Step", "Choice", "Setup", "Test data", "Expected result", "Req"]);
     assert.deepEqual(rows.slice(1).map((r: string[]) => [r[1], r[2], r[6]]), [
         ["1. Login", "ok", "REQ-1, REQ-2"],
         ["1. Login", "bad  ✖", "REQ-1"],
         ["2. Pay", "paid", ""],
     ]);
     assert.equal(frames[0].meta.count, 3);
-    assert.match(lastStatus(h).text, /^Steps list drawn \(3 steps\)$/);
+    assert.match(lastStatus(h).text, /^Flow checklist drawn \(3 steps\)$/);
     assert.equal(boardShapes(h).filter((f) => f.meta?.e2eScenarioTable && f.meta?.unit !== "steps").length, 0, "no Test steps table");
 });
 
@@ -878,17 +877,16 @@ test("DRV-59 DRV-60 UI-34: start with a template, draw its decision table, then 
     const p = loadPanel();
     try {
         p.send({ type: "target", kind: target.kind, n: target.n });
-        assert.equal(p.els.flow.textContent, "Flow + Test steps");
-        assert.equal(p.els.board.textContent, "Flow only");
+        assert.equal(p.els.scrow.hidden, false);
         assert.deepEqual(
-            ["flow", "scenarios", "board", "table", "stepslist", "decision", "copy", "copydecision"].filter((id) => !p.els[id].disabled),
-            ["flow", "board", "table", "stepslist", "decision", "copy", "copydecision"]
+            ["flow", "scenarios", "board", "scflow", "sconly", "table", "stepslist", "decision", "copy", "copydecision"].filter((id) => !p.els[id].disabled),
+            ["scflow", "sconly", "table", "stepslist", "decision", "copy", "copydecision"]
         );
     } finally {
         p.restore();
     }
 
-    // Flow + Test steps: the flow of that scenario and its table
+    // Scenario flow + steps: the flow of that scenario and its table
     const before = boardShapes(h).length;
     await h.action("flow", "");
     const drawn = boardShapes(h).slice(before);
@@ -896,7 +894,7 @@ test("DRV-59 DRV-60 UI-34: start with a template, draw its decision table, then 
     assert.ok(drawn.some((f) => f.name === `E2E Flow · ${head.meta.id}`));
     assert.ok(drawn.some((f) => f.meta?.e2eScenarioTable));
 
-    // Flow only: just the flow, no table
+    // Scenario flow: just the flow, no table
     const tables = boardShapes(h).filter((f) => f.meta?.e2eScenarioTable).length;
     const mid = boardShapes(h).length;
     await h.action("flowonly", "");
@@ -1093,7 +1091,7 @@ test("DRV-25 OUT-64 UI-30: a selected decision table is a table: the panel says 
     await h.action("copy", "");
     const clip = h.lastClip();
     assert.equal(clip.scenarios, 9);
-    assert.match(clip.text, /^Condition\tCombination\tTSS-001\t/);
+    assert.match(clip.text, /^Step\tChoice\tTSS-001\t/);
     assert.equal(clip.text, frame.meta.tsv);
 });
 
@@ -1381,55 +1379,180 @@ test("UI-31: panel: which buttons are on for each selection", () => {
     try {
         const row = (kind: string) => {
             p.send({ type: "target", kind, n: 1 });
-            return ["flow", "scenarios", "board", "table", "stepslist", "decision", "copy", "copydecision", "copysteps"]
+            return ["flow", "scenarios", "board", "scflow", "sconly", "flowcards", "table", "stepslist", "decision", "decisionhtml", "copy", "copydecision", "copysteps"]
                 .map((id) => (p.els[id].disabled ? "-" : id))
                 .filter((x) => x !== "-")
                 .join(",");
         };
         assert.equal(row("none"), ""); // nothing to use yet
-        assert.equal(row("scenarios"), "flow,board,table,stepslist,decision,copy,copydecision,copysteps"); // board reads "Flow only" (UI-34)
-        assert.equal(row("frame"), "scenarios,table,stepslist,decision,copy,copydecision,copysteps");
-        assert.equal(row("flows"), "flow,scenarios,board,table,stepslist,decision,copy,copydecision,copysteps");
-        assert.equal(row("flowframe"), "scenarios,board,table,stepslist,decision,copy,copydecision,copysteps");
+        assert.equal(row("scenarios"), "scflow,sconly,flowcards,table,stepslist,decision,decisionhtml,copy,copydecision,copysteps");
+        assert.equal(row("frame"), "scenarios,flowcards,table,stepslist,decision,decisionhtml,copy,copydecision,copysteps");
+        assert.equal(row("flows"), "flow,scenarios,board,flowcards,table,stepslist,decision,decisionhtml,copy,copydecision,copysteps");
+        assert.equal(row("flowframe"), "scenarios,board,flowcards,table,stepslist,decision,decisionhtml,copy,copydecision,copysteps");
+        assert.equal(row("decisionpage"), "table,decision,decisionhtml,copy,copydecision");
         assert.equal(row("table"), "copy");
         // with a flow typed and nothing selected, everything works
         p.els.t.value = "@builder\n1. a\n- b";
         p.send({ type: "counts", counts: { all: 5, pair: 2, min: 2 }, steps: 1, issues: [] });
-        assert.equal(row("none"), "flow,scenarios,board,table,stepslist,decision,copy,copydecision,copysteps");
+        assert.equal(row("none"), "flow,scenarios,board,flowcards,table,stepslist,decision,decisionhtml,copy,copydecision,copysteps");
     } finally {
         p.restore();
     }
 });
 
-test("UI-34 DRV-60: panel: with scenario notes selected Flow + Scenarios reads Flow only and sends flowonly", () => {
+test("UI-32 UI-34 DRV-60: panel: scenario notes get their own two buttons, and no button changes its name", () => {
     const p = loadPanel();
     try {
         p.send({ type: "target", kind: "none", n: 0 });
-        assert.equal(p.els.board.textContent, "Flow + Scenarios");
+        assert.deepEqual([p.els.board.hidden, p.els.scrow.hidden], [false, true]);
         p.send({ type: "target", kind: "scenarios", n: 2 });
-        assert.equal(p.els.board.textContent, "Flow only");
-        assert.equal(p.els.board.disabled, false);
-        assert.match(p.els.board.title, /only the flow/);
+        assert.deepEqual([p.els.board.hidden, p.els.scrow.hidden], [true, false]);
+        assert.deepEqual([p.els.flow.textContent, p.els.board.textContent], ["", ""], "the script renames neither");
+        assert.deepEqual([p.els.scflow.disabled, p.els.sconly.disabled], [false, false]);
         assert.equal(p.els.target.textContent, "2 scenario notes selected");
-        assert.match(p.els.target.title, /Flow only draws just the flow/);
+        assert.match(p.els.target.title, /Scenario flow draws just the flow/);
+        assert.match(p.els.flow.title, /use Scenario flow or Scenario flow \+ steps/);
         p.sent.length = 0;
-        p.els.board.onclick();
+        p.els.sconly.onclick();
         assert.equal(p.sent.at(-1).action, "flowonly");
-        // the Flow button keeps its own action
-        p.els.flow.onclick();
+        p.els.scflow.onclick();
         assert.equal(p.sent.at(-1).action, "flow");
-        // another selection: the old label and action are back
-        p.send({ type: "target", kind: "flows", n: 1 });
-        assert.equal(p.els.board.textContent, "Flow + Scenarios");
-        assert.doesNotMatch(p.els.board.title, /only the flow/);
+        p.send({ type: "target", kind: "flowframe", n: 1 });
+        assert.deepEqual([p.els.board.hidden, p.els.scrow.hidden], [false, true]);
+        assert.equal(p.els.board.disabled, false);
         p.els.board.onclick();
         assert.equal(p.sent.at(-1).action, "board");
-        // a flow frame: the button is on and has its old label
-        p.send({ type: "target", kind: "flowframe", n: 1 });
-        assert.equal(p.els.board.textContent, "Flow + Scenarios");
-        assert.equal(p.els.board.disabled, false);
     } finally {
         p.restore();
+    }
+});
+
+test("UI-31: panel: a button that is off says what to select to turn it on", () => {
+    const p = loadPanel();
+    try {
+        p.send({ type: "target", kind: "none", n: 0 });
+        assert.match(p.els.board.title, /^Nothing to use yet: select a @builder note/);
+        p.send({ type: "target", kind: "frame", n: 3 });
+        assert.match(p.els.board.title, /^A scenario frame is selected: select a @builder note to draw the flow/);
+        p.send({ type: "target", kind: "table", n: 1 });
+        assert.match(p.els.decision.title, /^A table is selected, so only Copy table works/);
+        p.send({ type: "target", kind: "flows", n: 1 });
+        assert.doesNotMatch(p.els.board.title, /selected:/);
+    } finally {
+        p.restore();
+    }
+});
+
+test("UI-16: panel: with nothing to use, the ways to start come first; they go back once there is something", () => {
+    const p = loadPanel();
+    try {
+        assert.deepEqual([p.els.start.hidden, p.els.main.className], [false, "empty"]);
+        p.send({ type: "target", kind: "flows", n: 1 });
+        assert.deepEqual([p.els.start.hidden, p.els.main.className], [true, ""]);
+        p.send({ type: "target", kind: "none", n: 0 });
+        assert.equal(p.els.start.hidden, false);
+        p.els.t.value = "1. a\n- b";
+        p.send({ type: "counts", counts: { all: 1, pair: 1, min: 1 }, steps: 1, issues: [] });
+        assert.equal(p.els.start.hidden, true);
+    } finally {
+        p.restore();
+    }
+});
+
+test("UI-17 UI-07: panel: Syntax shows the syntax without the text box; the status keeps its full text as a tooltip", () => {
+    const p = loadPanel();
+    try {
+        p.els.help.onclick();
+        assert.deepEqual([p.els.paste.hidden, p.els.t.hidden, p.els.pull.hidden, p.els.syntax.open], [false, true, true, true]);
+        p.els.back.onclick();
+        p.els.write.onclick();
+        assert.deepEqual([p.els.t.hidden, p.els.pull.hidden, p.els.syntax.open], [false, false, false]);
+        const long = "Could not read: " + "x".repeat(200);
+        p.send({ type: "status", text: long, bad: true });
+        assert.equal(p.els.status.title, long);
+        const html = readFileSync(new URL("../editor/panel.html", import.meta.url), "utf8");
+        assert.match(html, /id="status" role="status" aria-live="polite"/);
+    } finally {
+        p.restore();
+    }
+});
+
+test("UI-47: panel: the line under the mode switch says what the chosen mode picks", () => {
+    const p = loadPanel();
+    try {
+        assert.match(p.els.modehint.textContent, /^Pairwise: every choice and pair/);
+        p.els["m-min"].onclick();
+        assert.match(p.els.modehint.textContent, /^Each-choice: /);
+    } finally {
+        p.restore();
+    }
+});
+
+test("UI-05 UI-40: panel: the counts of a selected frame or of several notes are shown on the mode buttons", () => {
+    const p = loadPanel();
+    try {
+        const counts = { all: 8, pair: 5, min: 4 };
+        p.send({ type: "target", kind: "flowframe", n: 1 });
+        p.send({ type: "counts", from: "frame", counts, steps: 3, issues: [] });
+        assert.equal(p.els["m-pair"].textContent, "Pair 5");
+        assert.equal(p.els.table.textContent, "Test steps · 5 scenarios");
+        p.send({ type: "target", kind: "flows", n: 2 });
+        assert.equal(p.els["m-pair"].textContent, "Pair", "a frame's counts say nothing about notes");
+        p.send({ type: "counts", from: "notes", counts, steps: 6, issues: [] });
+        assert.equal(p.els["m-pair"].textContent, "Pair 5");
+        assert.equal(p.els.mode.title, "Counts of the selected flow notes, added up");
+    } finally {
+        p.restore();
+    }
+});
+
+test("DRV-45: the panel gets the counts of a selected flow frame, and of several notes added up", async () => {
+    const h = await drawn();
+    const last = () => [...h.toPanel].reverse().find((m) => m.type === "counts");
+    h.select(h.idOf(boardShapes(h).find((f) => f.meta?.e2eFlow)!));
+    await h.lastTarget();
+    assert.equal(last().from, "frame");
+    assert.equal(last().counts.all, 2);
+    h.add({ type: "shape", componentType: "rect", drawdyElementId: "n1", x: 0, y: 0, width: 300, height: 100, text: FLOW });
+    h.add({ type: "shape", componentType: "rect", drawdyElementId: "n2", x: 0, y: 200, width: 300, height: 100, text: "@builder\n1. a\n- x\n- y\n- y" });
+    h.select("n1", "n2");
+    await h.lastTarget();
+    assert.equal(last().from, "notes");
+    assert.equal(last().counts.all, 2 + 3);
+    assert.ok(last().issues.some((t: string) => /^WARN: Note 2: /.test(t)), last().issues.join(" / "));
+    // unselected: back to the paste box, once
+    h.select();
+    h.toPanel.length = 0;
+    await h.panel({ type: "target" });
+    await h.panel({ type: "target" });
+    assert.equal(h.toPanel.filter((m) => m.type === "recount").length, 1);
+});
+
+test("DRV-46: a change of selection is told to the panel at once, without waiting for the poll", async () => {
+    const h = await drawn();
+    assert.ok(h.commands.some((c) => c.type === "subscription:scene:drawdy-element-selection"));
+    h.select(h.idOf(scenarioNotes(h)[0]));
+    h.toPanel.length = 0;
+    await driver.onEvent({ type: "subscription:scene:drawdy-element-selection", body: {} } as any);
+    assert.equal(h.toPanel.find((m) => m.type === "target")?.kind, "scenarios");
+});
+
+test("DRV-27: an unusable selection is explained in the panel, and nothing is added to the board", async () => {
+    const h = await makeHost();
+    h.add({ type: "shape", componentType: "rect", drawdyElementId: "p", x: 0, y: 0, width: 100, height: 50, text: "just a note" });
+    h.add({ type: "shape", componentType: "rect", drawdyElementId: "empty", x: 0, y: 100, width: 100, height: 50, text: "@builder\n- a choice with no step" });
+    for (const [id, a, says] of [
+        ["p", "board", /^Select a note that starts with @builder \(or a flow frame\).*just a note/],
+        ["p", "flow", /^Select a note that starts with @builder, or a scenario note.*just a note/],
+        ["empty", "board", /^Could not read this note as a flow: /],
+        ["empty", "flow", /^Could not read this note as a flow: /],
+    ] as const) {
+        h.select(id);
+        const before = h.scene.size;
+        await h.action(a, "");
+        assert.equal(h.scene.size, before, a + " " + id);
+        assert.match(lastStatus(h)!.text, says);
+        assert.ok(lastStatus(h)!.bad);
     }
 });
 
@@ -1442,17 +1565,17 @@ test("UI-02 UI-32 UI-33: panel: the line and the labels follow the selection and
         p.els.t.value = "x";
         p.send({ type: "counts", counts: { all: 231, pair: 17, min: 11 }, steps: 3, issues: [] });
         assert.deepEqual(shown(), ["Text box flow · 3 steps", "Test steps · 17 scenarios", "Decision table · 17 scenarios", "Pair 17"]);
-        assert.equal(p.els.flow.textContent, "Flow");
         // the counts of the paste box say nothing about a selection: they leave the mode buttons
         p.send({ type: "target", kind: "scenarios", n: 2 });
         assert.deepEqual(shown(), ["2 scenario notes selected", "Test steps · 2 scenarios", "Decision table · 2 scenarios", "Pair"]);
-        assert.equal(p.els.flow.textContent, "Flow + Test steps");
+        assert.equal(p.els.scrow.hidden, false);
         p.send({ type: "target", kind: "frame", n: 28 });
         assert.deepEqual(shown(), ["Scenario frame · 28 scenarios", "Test steps · 28 scenarios", "Decision table · 28 scenarios", "Pair"]);
         p.send({ type: "target", kind: "scenarios", n: 1 });
         assert.deepEqual(shown().slice(0, 2), ["1 scenario note selected", "Test steps · 1 scenario"]);
         p.send({ type: "target", kind: "table", n: 1 });
-        assert.deepEqual(shown().slice(0, 2), ["Table selected · Copy only", "Selected table"]);
+        assert.deepEqual(shown().slice(0, 2), ["Table selected · Copy table copies it", "Test steps"]);
+        assert.equal(p.els.copy.textContent, "Copy table");
         assert.equal(p.els.copy.disabled, false);
         // one flow note selected: its own counts
         p.send({ type: "target", kind: "flows", n: 1 });

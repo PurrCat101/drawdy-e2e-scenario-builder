@@ -3,6 +3,7 @@
 
 import { parseFlowText } from "./syntax";
 import { analyze, PREVIEW_BUDGET_MS } from "./analysis";
+import type { Flow } from "./flow";
 import { coverageLines } from "./scenarioText";
 
 /** Above this many scenarios, the live preview skips the coverage safety net. */
@@ -16,8 +17,11 @@ const SAFETY_NET_MAX = 300;
 export function previewOf(text: string) {
     const t0 = Date.now();
     const r = parseFlowText(text);
-    const flow = r.flow;
-    const reading = r.warnings.slice(0, 4);
+    return previewOfFlow(r.flow, r.warnings.slice(0, 4), t0);
+}
+
+/** The same for a flow already read, such as the one a drawn frame keeps. */
+export function previewOfFlow(flow: Flow, reading: string[] = [], t0 = Date.now()) {
     if (!flow.steps.length) return { counts: null, steps: 0, issues: reading, ms: Date.now() - t0 };
     const a = analyze(flow, PREVIEW_BUDGET_MS);
     const gen = a.gen;
@@ -55,5 +59,21 @@ export function previewOf(text: string) {
                 .slice(0, 3)
                 .map((i) => (i.lv === "err" ? "ERROR: " : "WARN: ") + i.msg),
         ],
+    };
+}
+
+/**
+ * Several flows as one preview (several flow notes selected): the counts and steps added
+ * up, since each note is drawn by itself, and every message saying which note it is of.
+ */
+export function addPreviews(list: ReturnType<typeof previewOfFlow>[]) {
+    const read = list.flatMap((p) => (p.counts ? [p.counts] : []));
+    const sum = (m: "all" | "pair" | "min") => read.reduce((n, c) => n + c[m], 0);
+    return {
+        steps: list.reduce((n, p) => n + p.steps, 0),
+        capped: list.some((p) => p.capped),
+        counts: read.length ? { all: sum("all"), pair: sum("pair"), min: sum("min") } : null,
+        ms: list.reduce((n, p) => n + p.ms, 0),
+        issues: list.flatMap((p, k) => p.issues.map((t) => t.replace(/^((?:ERROR|WARN|INFO): )?/, `$1Note ${k + 1}: `))),
     };
 }

@@ -5,9 +5,10 @@
   box.
 - **TERM-02 Step.** A numbered line (`1. Sign in`). A step may have no choices; then
   every path passes through it.
-- **TERM-03 Choice (condition).** A bullet line under a step (`- Sign in ok`). It
+- **TERM-03 Choice.** A bullet line under a step (`- Sign in ok`). It
   continues to the next step, ends the flow (`-> end`) or goes back (`-> loop`). The
-  code calls it `Cond`; the user always sees "choice" or the label itself.
+  code calls it `Cond`; the user always sees "choice" or the label itself, in the panel,
+  the messages and the heads of every table (never "condition", UI-22).
 - **TERM-04 Path.** One walk through the flow from step 1 until it either passes the
   last step or takes an `end` choice. A path lists, for each step it visits, the
   choice taken there (or none, for a step without choices).
@@ -37,3 +38,6 @@
 - **TERM-16 Base path.** A Happy scenario that goes round loops the fewest times,
   usually none: the plain way through the flow. Pairwise and Each always include one
   (CALC-28).
+- **TERM-17 Flow checklist.** Every step and choice of the whole flow as one table
+  (OUT-67), not scenarios. Called "Steps list" up to 0.7.0; the code and the messages to
+  the driver still say `stepslist`.

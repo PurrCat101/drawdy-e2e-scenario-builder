@@ -77,7 +77,7 @@ const q =(v: string) => (/[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' :
  */
 export function decisionToTsv(t: DecisionTable): string {
     const rows: string[][] = [];
-    rows.push(["Condition", "Combination", ...t.columns.map((c) => c.id)]);
+    rows.push(["Step", "Choice", ...t.columns.map((c) => c.id)]);
     rows.push(["", "Group", ...t.columns.map((c) => (c.type === "happy" ? "Success" : "Negative"))]);
     t.conditions.forEach((cd, ci) =>
         cd.values.forEach((v, vi) =>

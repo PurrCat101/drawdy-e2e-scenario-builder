@@ -316,7 +316,7 @@ function parseBlocks(
         if (cm) {
             open = null;
             if (!cur) {
-                warn(ln, "A condition must be under a step (start a step with a number, like `1. Step name`)");
+                warn(ln, "A choice must be under a step (start a step with a number, like `1. Step name`)");
                 continue;
             }
             curCond = parseCondLine(cm[1], ln, cur, id, loops, warn);
@@ -458,7 +458,7 @@ function parseCondLine(
         }
     }
     cond.label = unescapeBracket(cond.label);
-    if (!cond.label) warn(ln, "A condition has no name");
+    if (!cond.label) warn(ln, "A choice has no name");
 
     // [P1, negative, sets lv1, needs !master or lv2]
     for (const raw of inner.split(/[,;]/)) {

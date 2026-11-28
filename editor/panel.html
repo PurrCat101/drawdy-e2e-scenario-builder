@@ -10,8 +10,15 @@
   html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 var(--dd-font-sans, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif); }
   /* three parts: the header and the footer stay, only the middle scrolls */
   body { display: flex; flex-direction: column; overflow: hidden; }
-  header { flex: none; padding: 8px 12px 6px; }
+  header { flex: none; padding: 6px 12px 2px; }
   main, .view { flex: 1; min-height: 0; overflow: auto; padding: 2px 12px 4px; }
+  /* with nothing to use yet, the ways to start come first */
+  #main { display: flex; flex-direction: column; }
+  #main.empty .issues { order: -3; }
+  #main.empty .start { order: -2; }
+  #main.empty .more { order: -1; margin: 0; }
+  .start { font-size: 12px; background: var(--limesoft); border-radius: 12px; padding: 7px 12px; margin-bottom: 6px; }
+  #modehint { font-size: 11px; line-height: 14px; color: var(--mut); text-align: center; margin-top: 2px; }
   footer { flex: none; border-top: 1px solid var(--line); padding: 6px 12px 8px; }
   [hidden] { display: none !important; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -22,7 +29,6 @@
   button[disabled] { opacity: .45; cursor: default; }
   button::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
   button > span { text-align: center; }
-  #flowcards { white-space: nowrap; }
   #flowcards::before { display: none; }
   .ghost::before, #back::before, #pull::before, #place button::before, .seg button::before { display: none; }
   #board { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
@@ -34,6 +40,8 @@
   #decisionhtml { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2L4 14h7l-1 8 9-12h-7z'/%3E%3C/svg%3E"); }
   #stepslist { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
   #write { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20l4-1 11-11-3-3L5 16z' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
+  #scflow, #sconly { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
+  #help { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
   #tpl-shop { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3C/svg%3E"); }
   .cp { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='8' y='8' width='12' height='12' rx='2' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M4 16V5a1 1 0 0 1 1-1h11' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
   .cp::before { width: 14px; height: 14px; }
@@ -44,7 +52,7 @@
   .seg button.on { background: var(--lime); color: var(--onlime); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   #mode { margin-top: 2px; }
   /* what is selected */
-  .target { font-size: 12px; font-weight: 600; margin: 0 0 6px; padding: 6px 12px; border-radius: 999px; background: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .target { font-size: 12px; font-weight: 600; margin: 0 0 4px; padding: 4px 12px; border-radius: 14px; background: var(--soft); overflow-wrap: anywhere; }
   .target.sel { background: var(--limesoft); }
   .issues { font-size: 12px; }
   .issues details { margin-bottom: 4px; }
@@ -56,7 +64,7 @@
   .iss.warn { color: var(--dd-status-warning, #b54708); }
   .iss.info { color: var(--mut); }
   /* the groups */
-  .grp { font-size: 11px; font-weight: 600; color: var(--mut); margin: 8px 2px 3px; }
+  .grp { font-size: 11px; font-weight: 600; color: var(--mut); margin: 4px 2px 2px; }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .acts.row3 { grid-template-columns: 1fr 1fr 1fr; }
   .acts.row3 button { font-size: 12px; padding: 5px 6px; }
@@ -64,15 +72,20 @@
   .acts .primary-btn { grid-column: 1 / -1; background: var(--limesoft); border-color: var(--limesoft); font-weight: 600; height: 36px; }
   .acts .primary-btn:hover { background: var(--lime); }
   /* a table button with its copy button beside it */
-  .acts .pair { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 72px; gap: 6px; }
-  .more { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .acts .pair { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr minmax(72px, auto); gap: 6px; }
+  /* the two buttons of selected scenario notes, where Flow + Scenarios is otherwise */
+  .acts .scrow { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .more { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .more button { font-size: 12px; padding: 5px 4px; gap: 4px; white-space: nowrap; }
+  .more button::before { width: 13px; height: 13px; }
 
   .acts button.scoped { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime); }
   .primary { background: var(--lime); border-color: var(--lime); color: var(--onlime); }
   .primary:hover { background: var(--lime2); }
-  .status { height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--mut); margin-top: 4px; }
+  /* up to three lines; a longer message scrolls, and the tooltip has it all */
+  .status { max-height: 51px; overflow: auto; overflow-wrap: anywhere; font-size: 12px; color: var(--mut); margin-top: 4px; }
   .status.bad { color: var(--bad); }
-  .status:empty { display: none; }
+  .status:empty { margin-top: 0; }
   /* the place switch in the footer */
   #place { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--soft); padding: 3px; gap: 3px; }
   #place button { height: 26px; border: 0; background: transparent; padding: 0 12px; }
@@ -94,36 +107,43 @@
       <button id="m-pair" class="on" title="Pair: every choice, and every pair of choices that can meet.">Pair</button>
       <button id="m-min" title="Each: every choice at least once.">Each</button>
     </div>
+    <div id="modehint">Pairwise: every choice and pair that can meet</div>
   </header>
 
   <main id="main">
     <div class="issues" id="issues"></div>
+    <div class="start" id="start" hidden>Start here: press <b>Template</b> for a sample note, edit it, select it and press <b>Flow + Scenarios</b>. Or select your own note that starts with <b>@builder</b>.</div>
     <div class="grp">Draw</div>
     <div class="acts row3">
       <button id="board" class="primary-btn" title="Draw the flow, then the scenario notes">Flow + Scenarios</button>
+      <div class="scrow" id="scrow" hidden>
+        <button id="scflow" class="primary" title="Draw the flow of each selected scenario, and under it its test steps">Scenario flow + steps</button>
+        <button id="sconly" title="Draw only the flow of each selected scenario, without its test steps">Scenario flow</button>
+      </div>
       <button id="flow" title="Draw only the flow diagram">Flow</button>
       <button id="scenarios" title="Draw only the scenario notes of the chosen mode">Scenarios</button>
-      <button id="flowcards" title="Draw the flow of every scenario of the chosen mode, one card each, its end green when it passes and red when it fails">Per scenario</button>
+      <button id="flowcards" title="Draw the flow of every scenario of the chosen mode, one card each, its end green when it passes and red when it fails">Flow per scenario</button>
     </div>
     <div class="grp">Tables</div>
     <div class="acts">
       <div class="pair">
-        <button id="table" title="The test steps of each scenario as a table (step, condition, setup, test data, expected result)">Test steps</button>
-        <button id="copy" class="cp" title="Copy the test steps, or the selected table, as tab-separated text, ready to paste into a spreadsheet">Copy</button>
+        <button id="table" title="The test steps of each scenario as a table (step, choice, setup, test data, expected result)">Test steps</button>
+        <button id="copy" class="cp" aria-label="Copy test steps" title="Copy the test steps, or the selected table, as tab-separated text, ready to paste into a spreadsheet">Copy</button>
       </div>
       <div class="pair">
-        <button id="decision" title="Decision table: every step and the scenarios that take each choice, as boxes you can edit on the board">Decision table</button>
-        <button id="copydecision" class="cp" title="Copy the decision table as tab-separated text, one long row of scenarios for a spreadsheet (freeze the first two columns); no limit on scenarios">Copy</button>
+        <button id="decision" title="Decision table as boxes you can edit on the board: steps and choices down, scenarios across. Up to 60 scenarios; for more, use Decision table (interactive) or Copy">Decision table</button>
+        <button id="copydecision" class="cp" aria-label="Copy decision table" title="Copy the decision table as tab-separated text, one long row of scenarios for a spreadsheet (freeze the first two columns); no limit on scenarios">Copy</button>
       </div>
-      <button id="decisionhtml" class="wide" title="Decision table as an interactive page: the first two columns and the heads stay in view while you scroll, and a click on a condition or a choice shows the scenarios that take it. Same scenarios as Decision table, no limit on their number">Decision table (interactive)</button>
+      <button id="decisionhtml" class="wide" title="Best for a big flow or for filtering: the same scenarios as Decision table, as a page that scrolls; click a step or a choice to see the scenarios that take it. Up to 1000 scenarios a mode">Decision table (interactive)</button>
       <div class="pair">
-        <button id="stepslist" title="Steps list: every step and every choice of the whole flow as one table, with a Req column (not scenarios; no limit on size)">Steps list</button>
-        <button id="copysteps" class="cp" title="Copy the steps list as tab-separated text, without drawing it">Copy</button>
+        <button id="stepslist" title="A checklist of the whole flow as one table: every step and every choice, with a Req column (not scenarios; no limit on size)">Flow checklist</button>
+        <button id="copysteps" class="cp" aria-label="Copy flow checklist" title="Copy the flow checklist as tab-separated text, without drawing it">Copy</button>
       </div>
     </div>
     <div class="more">
       <button id="write" title="Write or paste a flow here instead of on the board"><span>Write flow</span></button>
       <button id="tpl-shop" title="Drops a note with an online-shop checkout on the board. Edit it there, select it, press Flow + Scenarios."><span>Template</span></button>
+      <button id="help" title="How to write a flow"><span>Syntax</span></button>
     </div>
   </main>
 
@@ -142,12 +162,13 @@
 3. Checkout
 - paid
 - card declined -> end"></textarea>
-    <details>
+    <details id="syntax">
       <summary>syntax</summary>
-      <p>The first line of a sticky note must be <code>@builder</code> (not needed in this box)</p>
+      <p>The first line of a note must be <code>@builder</code> (not needed in the Write flow box)</p>
       <p><code>1. Step name</code> · <code>- choice</code> · fields <code>setup:</code> <code>data:</code> <code>expect:</code> <code>req:</code></p>
       <p>After a choice: <code>-&gt; end</code> (ends the flow) · <code>-&gt; loop</code> (same step again) · <code>-&gt; loop to step 3</code> (back to step 3) · <code>max 2</code> (most rounds)</p>
       <p>In <code>[ ]</code>: <code>P1</code> <code>negative</code> <code>sets lv1</code> <code>needs !a or b</code></p>
+      <p>Lines starting with <code>#</code> are comments. <b>Template</b> drops a note that uses all of the syntax.</p>
     </details>
   </div>
 
@@ -159,7 +180,7 @@
         <button id="place-auto" title="Put the result in free space and fly to it">Auto</button>
       </span>
     </div>
-    <div class="status" id="status"></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
   </footer>
   <textarea id="clip" readonly tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;min-height:0;opacity:0"></textarea>
 
@@ -176,11 +197,15 @@
   function setStatus(text, bad) {
     var s = $('status');
     s.textContent = text || '';
+    s.title = text || '';
     s.className = 'status' + (bad ? ' bad' : '');
   }
   var lastCounts = null;
   var MODE_NAME = { all: 'All', pair: 'Pair', min: 'Each' };
   var MODES = ['all', 'pair', 'min'];
+  var MODE_HINT = { all: 'All: every path the flow allows', pair: 'Pairwise: every choice and pair that can meet', min: 'Each-choice: every choice at least once' };
+  // where the counts of each kind of selection come from (no entry: the paste box, or none)
+  var COUNTS_OF = { frame: 'frame', flowframe: 'frame', decisionpage: 'frame' };
   // the flow is too big to list every path: All is a part of it
   var capped = false;
   // the problems the driver sent with the counts, and how long that count took
@@ -241,7 +266,20 @@
   function countsShown() {
     if (!lastCounts) return false;
     if (target.kind === 'none') return hasText();
-    return target.kind === 'flows' && target.n === 1 && lastCounts.from === 'note';
+    if (target.kind === 'flows') return lastCounts.from === (target.n === 1 ? 'note' : 'notes');
+    return !!COUNTS_OF[target.kind] && lastCounts.from === COUNTS_OF[target.kind];
+  }
+  /** why a button is off, and what to do to turn it on */
+  function whyOff(id, k) {
+    if (k === 'none') return 'Nothing to use yet: select a @builder note or a frame on the board, or write a flow with Write flow';
+    if (id === 'scflow' || id === 'sconly') return 'Select scenario notes on the board';
+    if (k === 'table') return 'A table is selected, so only Copy table works: select a @builder note or a frame for this';
+    if (k === 'scenarios') return id === 'scenarios'
+      ? 'Scenario notes are selected: select a @builder note or a frame to draw scenarios'
+      : 'Scenario notes are selected: use Scenario flow or Scenario flow + steps';
+    if (k === 'frame') return 'A scenario frame is selected: select a @builder note to draw the flow';
+    if (k === 'flowframe') return 'This flow is already drawn: select its @builder note to draw it again';
+    return 'An interactive decision table is selected: select a @builder note or a frame for this';
   }
   function showModes() {
     var shown = countsShown();
@@ -251,6 +289,7 @@
       b.textContent = MODE_NAME[m] + n;
       b.className = m === mode ? 'on' : '';
     });
+    $('modehint').textContent = MODE_HINT[mode];
   }
   function updateTarget() {
     var el = $('target'), tb = $('table'), dc = $('decision');
@@ -264,17 +303,17 @@
       tail = ' · ' + sc(n);
     } else if (k === 'scenarios') {
       line = count(n, 'scenario note') + ' selected';
-      full = 'Flow + Test steps draws the scenario flow and its test steps, Flow only draws just the flow';
+      full = 'Scenario flow + steps draws the scenario flow and its test steps, Scenario flow draws just the flow';
       tail = ' · ' + sc(n);
     } else if (k === 'table') {
-      line = 'Table selected · Copy only';
-      full = 'A table is selected → the Copy button copies that table';
+      line = 'Table selected · Copy table copies it';
+      full = 'A table is selected → the Copy table button copies that table';
     } else if (k === 'flows') {
       line = n === 1 && countsShown() ? '1 flow note · ' + count(lastCounts.steps, 'step') : count(n, 'flow note') + ' selected';
       full = 'The draw buttons use the selected @builder notes';
     } else if (k === 'decisionpage') {
       line = 'Interactive decision table selected';
-      full = 'Its flow is used by the buttons of this panel, in its mode';
+      full = 'The table buttons use its flow, in the mode chosen here';
     } else if (k === 'flowframe') {
       line = 'Flow frame selected';
       full = 'Scenarios / Flow + Scenarios draw new scenarios from the flow of this frame';
@@ -288,32 +327,35 @@
     if (!tail && countsShown()) tail = ' · ' + sc(lastCounts[mode]);
     var sel = k !== 'none';
     // which buttons make sense for what is selected; the others are greyed out
-    var all = ['flow', 'scenarios', 'flowcards', 'board', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
+    var all = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
     var ok = {};
     var have = hasText();
     all.forEach(function (id) { ok[id] = k !== 'none' || have; });
-    if (k === 'scenarios') { ok.scenarios = false; }          // a scenario note: its flow (alone or with its table), table or copy
+    ok.scflow = ok.sconly = false;
+    // scenario notes: their flow (alone or with its table), table or copy
+    if (k === 'scenarios') { ok.scenarios = ok.flow = ok.board = false; ok.scflow = ok.sconly = true; }
     else if (k === 'frame') { ok.flow = false; ok.board = false; }          // a scenario frame: new scenarios, table or copy
     else if (k === 'flowframe') { ok.flow = false; }                        // a drawn flow: new scenarios, table or copy
     else if (k === 'table') { all.forEach(function (id) { ok[id] = id === 'copy'; }); } // a table: only copy
-    else if (k === 'decisionpage') { ok.flow = ok.scenarios = ok.flowcards = ok.board = ok.stepslist = ok.copysteps = false; } // an interactive table: its ID, Fit and the table buttons
-    // a selected scenario note: the Flow button draws that scenario's flow and its table
-    $('flow').textContent = k === 'scenarios' ? 'Flow + Test steps' : 'Flow';
-    // and the button that would draw new scenarios (off here) draws just the flow, no test steps
-    $('board').textContent = k === 'scenarios' ? 'Flow only' : 'Flow + Scenarios';
-    var why = 'Not available for what is selected';
+    else if (k === 'decisionpage') { ok.flow = ok.scenarios = ok.flowcards = ok.board = ok.stepslist = ok.copysteps = false; } // an interactive table: the table buttons
+    // no button changes its name: the two scenario buttons take the place of Flow + Scenarios
+    $('board').hidden = k === 'scenarios';
+    $('scrow').hidden = k !== 'scenarios';
     all.forEach(function (id) {
       var b = $(id);
       b.disabled = !ok[id];
       if (!b.getAttribute('data-title')) b.setAttribute('data-title', b.title);
-      b.title = ok[id] ? b.getAttribute('data-title') : why;
+      b.title = ok[id] ? b.getAttribute('data-title') : whyOff(id, k) + '\n(' + b.getAttribute('data-title') + ')';
     });
-    if (k === 'scenarios') $('board').title = 'Draw only the flow of the selected scenario, without its test steps';
+    var empty = k === 'none' && !have;
+    $('start').hidden = !empty;
+    $('main').className = empty ? 'empty' : '';
     el.textContent = line;
     el.title = full;
     el.className = 'target' + (sel ? ' sel' : '');
     // a selected table is what its Copy button copies
-    tb.textContent = k === 'table' ? 'Selected table' : 'Test steps' + tail;
+    tb.textContent = 'Test steps' + tail;
+    $('copy').textContent = k === 'table' ? 'Copy table' : 'Copy';
     dc.textContent = 'Decision table' + tail;
     var scoped = k === 'frame' || k === 'scenarios';
     ['table', 'decision', 'decisionhtml', 'copydecision'].forEach(function (id) { $(id).classList.toggle('scoped', scoped); });
@@ -329,11 +371,16 @@
   }
   MODES.forEach(function (m) { $('m-' + m).onclick = function () { setMode(m); }; });
   // writing a flow takes the middle of the panel; Back returns to the buttons
-  function showWrite(on) {
+  // Syntax shows the same view with the syntax open and without the text box
+  function showWrite(on, help) {
     $('paste').hidden = !on;
     $('main').hidden = on;
+    $('t').hidden = !!help;
+    $('pull').hidden = !!help;
+    $('syntax').open = !!help;
   }
   $('write').onclick = function () { showWrite(true); $('t').focus(); };
+  $('help').onclick = function () { showWrite(true, true); };
   $('back').onclick = function () { showWrite(false); };
 
   // how long the last count took: a slow flow waits longer after the last key
@@ -346,11 +393,11 @@
   $('t').addEventListener('input', preview);
   $('pull').onclick = function () { send({ type: 'pull' }); };
 
-  ['board', 'flow', 'scenarios', 'flowcards', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'].forEach(function (id) {
+  ['board', 'flow', 'scenarios', 'flowcards', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'].forEach(function (id) {
     $(id).onclick = function () {
       setStatus('Working...');
-      // with scenario notes selected the Flow + Scenarios button reads "Flow only" and draws just the flow
-      var action = id === 'board' && target.kind === 'scenarios' ? 'flowonly' : id;
+      // the driver draws a scenario note's flow with "flow", and without its test steps with "flowonly"
+      var action = id === 'scflow' ? 'flow' : id === 'sconly' ? 'flowonly' : id;
       send({ type: 'action', action: action, text: $('t').value, mode: mode, place: place });
     };
   });
@@ -386,14 +433,15 @@
       preview();
     } else if (m.type === 'counts') {
       var modes = $('mode');
-      modes.title = m.from === 'note' ? 'Counts of the selected flow note' : 'Counts of the text in the text box';
+      var of = { note: 'the selected flow note', notes: 'the selected flow notes, added up', frame: 'the flow of the selected frame or table' };
+      modes.title = 'Counts of ' + (of[m.from] || 'the text in the text box');
       modes.style.opacity = '';
       lastMs = m.ms || 0;
       slowMs = lastMs;
       capped = !!m.capped;
       lastCounts = m.counts ? { all: m.counts.all, pair: m.counts.pair, min: m.counts.min, steps: m.steps, from: m.from } : null;
       // an empty text box has nothing wrong with it yet
-      var empty = m.from !== 'note' && !$('t').value.trim();
+      var empty = !m.from && !$('t').value.trim();
       issues = empty ? [] : (m.issues || []).slice();
       if (!m.counts && !empty) issues.unshift('Cannot read the flow yet');
       updateTarget();

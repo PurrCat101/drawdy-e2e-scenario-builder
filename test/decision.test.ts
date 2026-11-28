@@ -116,7 +116,7 @@ test("CALC-91: the modes give their own scenarios as columns", () => {
 test("CALC-92 OUT-64: the TSV has the scenario IDs as heads, the groups and the X marks", () => {
     const { dt } = table(FLOW, "min");
     const rows = decisionToTsv(dt).split("\n").map((r) => r.split("\t"));
-    assert.deepEqual(rows[0].slice(0, 2), ["Condition", "Combination"]);
+    assert.deepEqual(rows[0].slice(0, 2), ["Step", "Choice"]);
     assert.deepEqual(rows[0].slice(2), dt.columns.map((c) => c.id));
     assert.equal(rows[0][2], "TSS-001");
     assert.ok(!rows[0].includes("Expected"), "no Expected column");
@@ -221,7 +221,7 @@ test("OUT-66: every frame keeps the flow and mode, and every column head is a sc
     assert.ok(boxes.filter((b) => b.meta).every((b) => b.meta.kind === "scenario"));
 });
 
-test("OUT-62: a box for each condition and value, and an X where a scenario takes it", () => {
+test("OUT-62: a box for each step and choice, and an X where a scenario takes it", () => {
     const { dt, frames, boxes } = draw(FLOW);
     const one = frames[0];
     const mine = boxes.filter((b) => inside(b, one));
@@ -246,9 +246,9 @@ test("OUT-62: a step without choices has its X in its own row and no value box",
 3. Ship
 `);
     assert.ok(boxes.every((b) => b.text !== ""));
-    // the head "Combinations" and the one choice are the only boxes of that column
-    const combo = boxes.find((b) => b.text === "Combinations")!;
-    assert.deepEqual(boxes.filter((b) => b.x === combo.x).map((b) => b.text), ["Combinations", "paid"]);
+    // the head "Choice" and the one choice are the only boxes of that column
+    const combo = boxes.find((b) => b.text === "Choice")!;
+    assert.deepEqual(boxes.filter((b) => b.x === combo.x).map((b) => b.text), ["Choice", "paid"]);
     assert.equal(boxes.filter((b) => b.text === "X").length, 3);
 });
 

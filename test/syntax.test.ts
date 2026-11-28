@@ -512,7 +512,7 @@ test("OUT-32: scenarios as tab-separated text for a spreadsheet", async () => {
     const flow = parseFlowText("@builder\n1. Login\n   given: g\n   data: line one\n   line two\n   then: t\n   - ok\n").flow;
     const tsv = scenariosToTsv([{ title: "TSS-001 · Happy · P1   ok", flow }]);
     const lines = tsv.split("\n");
-    assert.equal(lines[0], "Scenario\t#\tStep\tCondition\tSetup\tTest data\tExpected result");
+    assert.equal(lines[0], "Scenario\t#\tStep\tChoice\tSetup\tTest data\tExpected result");
     // a cell with two lines is quoted, so a spreadsheet keeps it in one cell
     assert.equal(lines[1], 'TSS-001 · Happy · P1\t1\t1. Login\tok\tg\t"line one\nline two"'.split("\n")[0]);
     assert.ok(tsv.includes('"line one\nline two"\tt'));
@@ -1043,18 +1043,18 @@ test("CALC-61: no scenario at all is an error", () => {
 test("CALC-62: a step no scenario reaches is an error, and a step none of whose choices continues is a warning", () => {
     const res = messages("1. a\n- x -> end\n2. b\n- y");
     assert.ok(res.some((i) => i.lv === "err" && /2\. b: no scenario reaches this step/.test(i.msg)), JSON.stringify(res));
-    assert.ok(res.some((i) => i.lv === "warn" && /1\. a: no condition continues to the next step/.test(i.msg)), JSON.stringify(res));
+    assert.ok(res.some((i) => i.lv === "warn" && /1\. a: no choice continues to the next step/.test(i.msg)), JSON.stringify(res));
     // the last step is allowed to have no choice that continues
-    assert.ok(!messages("1. a\n- x\n2. b\n- y -> end").some((i) => /no condition continues/.test(i.msg)));
+    assert.ok(!messages("1. a\n- x\n2. b\n- y -> end").some((i) => /no choice continues/.test(i.msg)));
 });
 
 test("CALC-62: a choice without a label is an error, a duplicate label in one step is a warning", () => {
     const flow = parseFlowText("1. a\n- x\n- y\n2. b\n- ok").flow;
     flow.steps[0].conds[0].label = "  ";
     const res = validate(flow, generate(flow));
-    assert.ok(res.some((i) => i.lv === "err" && /1\. a: a condition has no label/.test(i.msg)), JSON.stringify(res));
+    assert.ok(res.some((i) => i.lv === "err" && /1\. a: a choice has no label/.test(i.msg)), JSON.stringify(res));
     const dup = messages("1. a\n- x\n- x\n2. b\n- ok");
-    assert.ok(dup.some((i) => i.lv === "warn" && /1\. a: duplicate condition "x"/.test(i.msg)), JSON.stringify(dup));
+    assert.ok(dup.some((i) => i.lv === "warn" && /1\. a: duplicate choice "x"/.test(i.msg)), JSON.stringify(dup));
 });
 
 test("CALC-62: a loop to a missing step is an error", () => {
@@ -1076,7 +1076,7 @@ test("CALC-62 CALC-13: a loop pointing forward is a warning, and acts as a skip"
 
 test("CALC-62: a `needs` tag nobody `sets` is an error", () => {
     const res = messages("1. a\n- x\n2. b\n- y [needs ghost]\n- ok");
-    assert.ok(res.some((i) => i.lv === "err" && /y: need "ghost" but no condition sets that tag/.test(i.msg)), JSON.stringify(res));
+    assert.ok(res.some((i) => i.lv === "err" && /y: need "ghost" but no choice sets that tag/.test(i.msg)), JSON.stringify(res));
 });
 
 test("CALC-66: errors are listed before warnings", () => {

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+The panel is easier to use without learning it first.
+
+### Changed
+
+- **Names.** "Steps list" is now **Flow checklist**, "Per scenario" is **Flow per
+  scenario**, and "condition" is called **choice** everywhere, including the column heads
+  of the test steps, the flow checklist and the decision table (`Step`, `Choice`).
+  Spreadsheets that look for the old heads need the new ones.
+- **Buttons keep their names.** With scenario notes selected, Flow and Flow + Scenarios no
+  longer change into "Flow + Test steps" and "Flow only": two buttons of their own,
+  **Scenario flow + steps** and **Scenario flow**, take the place of Flow + Scenarios.
+- **Hints are said in the panel.** A selection a button cannot use, or a note that cannot
+  be read, no longer leaves a red note on the board.
+- A selected table's Copy button reads **Copy table**.
+- The panel follows the selection at once instead of up to 1.2 s later.
+
+### Added
+
+- A "Start here" line, with the ways to start on top, when there is nothing to use yet.
+- A **Syntax** button, and a line under the mode switch saying what the mode picks.
+- A greyed out button says in its tooltip what to select.
+- Scenario counts for several selected flow notes, a scenario frame, a flow frame and an
+  interactive decision table.
+- The status line wraps long messages, and screen readers announce it.
+
 ## 0.7.0
 
 ### Read this before upgrading

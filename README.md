@@ -22,7 +22,7 @@ panel's **Write flow** box, or in any note, sticky note or text box, that starts
 - [Text syntax](#text-syntax)
   - [Lines](#lines)
   - [Fields](#fields)
-  - [What a condition does](#what-a-condition-does)
+  - [What a choice does](#what-a-choice-does)
   - [Options](#options)
   - [The one-line form](#the-one-line-form)
   - [Reading problems](#reading-problems)
@@ -89,20 +89,23 @@ of scenarios.
 
 1. **Open the panel.** Click the extension's button on the right edge of the
    board.
-2. **Write a flow.** The panel is small, so write on the board: press **Start with a
-   template** to drop a note with a ready-made online-shop checkout that uses every piece of
+2. **Write a flow.** The panel is small, so write on the board: press **Template** to drop
+   a note with a ready-made online-shop checkout that uses every piece of
    the syntax, explained in `#` comment lines (they are ignored; delete them when done),
    and edit it there. Any note whose first line is `@builder` works the same.
    You can also press **Write flow** and type in the panel's text box (**Pull from
-   selected note** fills it from a note; **← Back** returns to the buttons).
-   While one flow note is selected, the panel shows that note's scenario counts and
-   flow check, updated as you edit it; with nothing selected it counts the text box.
+   selected note** fills it from a note; **← Back** returns to the buttons). **Syntax**
+   shows a short reminder of how a flow is written. With nothing to use yet, the panel
+   says how to start and puts these three buttons first.
+   With flow notes, a scenario frame or a flow frame selected, the panel shows their
+   scenario counts and flow check (several notes added up), updated as you edit a note;
+   with nothing selected it counts the text box.
 3. **Watch the numbers.** The line at the top says what the buttons will use. Each
    mode button carries its number of scenarios (`All 8`, `Pair 5`, `Each 5`). Problems
    found in the text (with their line) and in the flow fold under one line, such as
    "2 warnings"; click it to read them.
-4. **Pick the mode** with those buttons (Pair is the default; hover one to read what it
-   picks). Above 50 scenarios the warnings say so.
+4. **Pick the mode** with those buttons (Pair is the default; the line under them says what
+   the chosen one picks). Above 50 scenarios the warnings say so.
 5. **Press a button.**
 6. **Put the result down.** With **Place: By hand** (the default) an outline follows
    the pointer: click the board where it should go, or press Esc to cancel. Everything
@@ -111,16 +114,21 @@ of scenarios.
    Auto** the result goes into free space and the view flies to it.
 
 The target line and the mode stay at the top of the panel, **Place** and the status
-line at the bottom. Each table button has a **Copy** button beside it.
+line at the bottom. Each table button has a **Copy** button beside it. A greyed out
+button says in its tooltip what to select to use it.
 
 | Button | Result |
 | --- | --- |
-| **Flow** | The flow diagram only. With a scenario note selected it reads **Flow + Test steps**: the flow of that scenario, and under it its test steps |
+| **Flow** | The flow diagram only |
 | **Scenarios** | The scenario notes of the chosen mode, without the diagram |
-| **Flow + Scenarios** | The flow diagram, then a frame of scenario notes whose header shows the counts of all three modes and how much of the flow the scenarios cover. With a scenario note (or a decision table's column head) selected it reads **Flow only**: just the flow of that scenario, without its test steps |
-| **Test steps** | The test steps of each scenario, in order, as tables: one row per test step (step, condition, setup, test data, expected result) |
-| **Steps list** | Every step and every choice of the whole flow as one table (step, condition, setup, test data, expected result, **Req**): a checklist of the flow itself, not of scenarios. It does not depend on the mode and has no limit on size. Its **Copy** button copies the same text without drawing it |
-| **Decision table** | A decision table of the same scenarios: every step as a row, each scenario as a column. See [Decision table](#decision-table) |
+| **Flow + Scenarios** | The flow diagram, then a frame of scenario notes whose header shows the counts of all three modes and how much of the flow the scenarios cover |
+| **Scenario flow + steps** | Takes the place of **Flow + Scenarios** while scenario notes (or a decision table's column heads) are selected: the flow of each of those scenarios, and under it its test steps |
+| **Scenario flow** | Beside it: just the flow of each selected scenario, without its test steps |
+| **Flow per scenario** | The flow once, and under it one card with its own flow for each scenario of the chosen mode |
+| **Test steps** | The test steps of each scenario, in order, as tables: one row per test step (step, choice, setup, test data, expected result) |
+| **Flow checklist** | Every step and every choice of the whole flow as one table (step, choice, setup, test data, expected result, **Req**): a checklist of the flow itself, not of scenarios. It does not depend on the mode and has no limit on size. Its **Copy** button copies the same text without drawing it |
+| **Decision table** | A decision table of the same scenarios: every step as a row, each scenario as a column, as boxes you can edit (up to 60 scenarios). See [Decision table](#decision-table) |
+| **Decision table (interactive)** | The same table as a page that scrolls and filters: click a step or a choice to see its scenarios. Best for a big flow |
 | **Copy** beside Test steps | Copies those tables, or a selected table or decision table, as tab-separated text to the clipboard, ready to paste into a spreadsheet |
 | **Copy** beside Decision table | Copies the decision table of the same scenarios, without drawing it and with no limit on scenarios: one long row of scenarios, so you can freeze the first two columns in the spreadsheet |
 
@@ -135,13 +143,13 @@ selection are greyed out. In the table below, "Copy" means all three Copy button
 | --- | --- | --- | --- | --- |
 | nothing, with a flow in the text box | on | on | on | all scenarios of the mode |
 | nothing, text box empty | off | off | off | off |
-| a scenario note (`TSS-…` / `TSN-…`) or a decision table's column head | **Flow + Test steps**: that scenario | off | **Flow only**: just that scenario's flow | only the selected scenarios |
+| a scenario note (`TSS-…` / `TSN-…`) or a decision table's column head | off | off | replaced by **Scenario flow + steps** and **Scenario flow** | only the selected scenarios |
 | a scenario frame | off | on (scenarios again, chosen mode) | off | all scenarios in the frame |
 | a drawn flow frame | off | on (new scenarios) | on | scenarios of the chosen mode |
 | a note that starts with `@builder` | on | on | on | its scenarios |
-| a table or a decision table | off | off | off | the **Copy** beside Test steps copies that table; the rest are off |
+| a table or a decision table | off | off | off | the **Copy** beside Test steps (it reads **Copy table**) copies that table; the rest are off |
 
-**Steps list** is on wherever **Test steps** is, but it always lists the whole flow: with
+**Flow checklist** is on wherever **Test steps** is, but it always lists the whole flow: with
 scenario notes, column heads or a scenario frame selected it takes the flow they came from,
 not just those scenarios. A drawn flow frame works too.
 
@@ -280,15 +288,15 @@ This is the starter template, the note that **Template** drops on the board. It 
 | `@builder` | the marker: the note is a flow (must be the first line) |
 | `@title name` | the title of the drawn frame |
 | `1.` or `1)` (a number) | a **step**. The number is how `loop to step` refers to it |
-| `-` (also `*`, `•`) | a **condition** of the step above |
+| `-` (also `*`, `•`) | a **choice** of the step above |
 | `setup:` `data:` `expect:` `req:` | a **field**: setup (what must be in place before the test), test data, expected result, requirement id. `given:` and `then:` are read as `setup:` and `expect:`. See [Fields](#fields). Several requirement ids go on one line, separated by commas. The scenario frame header lists each requirement with the scenarios that pass it (a step's `req` counts for every scenario through the step, a choice's for every scenario that takes it) and names any requirement the chosen mode leaves out |
-| `needs:` `sets:` | a **condition field** of a choice: the tags a path must already have to take it, and the tags it adds. Written on lines of their own under the choice, one line each (see [Options](#options)). Not for a step |
+| `needs:` `sets:` | a **path rule** of a choice: the tags a path must already have to take it, and the tags it adds. Written on lines of their own under the choice, one line each (see [Options](#options)). Not for a step |
 | `#` or `//` | a comment (ignored) |
 
-A field belongs to the step if it comes before the step's first condition, and to
-the last condition above it otherwise. A value can go on over the next lines;
-start such a line with `\` if it would look like a step, a condition or a field
-(`\- not a condition`). Blank lines are fine anywhere. **Indentation is never
+A field belongs to the step if it comes before the step's first choice, and to
+the last choice above it otherwise. A value can go on over the next lines;
+start such a line with `\` if it would look like a step, a choice or a field
+(`\- not a choice`). Blank lines are fine anywhere. **Indentation is never
 needed**: a note may not keep it, so a line is told apart by how it starts.
 
 ### Fields
@@ -317,9 +325,9 @@ twice on one step or choice, under either name, keeps both texts, one after the 
 `setup:` is not `needs:`. `setup:` is text for the person who runs the test; `needs:` is a
 condition the extension checks to decide which paths exist (see [Options](#options)).
 
-### What a condition does
+### What a choice does
 
-Put one of these after the label of a condition (`- label -> something`). The
+Put one of these after the label of a choice (`- label -> something`). The
 words are `end`, `loop`, `next`, in any letter case; `->` can also be
 written `→` or `=>`.
 
@@ -334,7 +342,7 @@ written `→` or `=>`.
 
 ### Options
 
-Optional, in square brackets at the end of a condition, separated by commas. `sets` and `needs` are better as lines of their own under the choice (`sets: lv1`, `needs: lv1 and premium`), so a long rule does not push the label out of sight; the bracket spelling `[sets lv1, needs premium]` still works and gives the same scenarios. If both are written on one choice, the line wins and the extension warns.
+Optional, in square brackets at the end of a choice, separated by commas. `sets` and `needs` are better as lines of their own under the choice (`sets: lv1`, `needs: lv1 and premium`), so a long rule does not push the label out of sight; the bracket spelling `[sets lv1, needs premium]` still works and gives the same scenarios. If both are written on one choice, the line wins and the extension warns.
 
 | Write | Meaning |
 | --- | --- |
@@ -347,7 +355,7 @@ Optional, in square brackets at the end of a condition, separated by commas. `se
 ### The one-line form
 
 The earlier short form still works, for small flows. Steps are separated by `>`,
-the conditions of a step go in parentheses separated by `|`:
+the choices of a step go in parentheses separated by `|`:
 
 ```
 @builder
@@ -369,7 +377,7 @@ bullet, and as the one-line form otherwise.
 
 A problem in the text is shown with its line (in the panel while you type), for example `Line 5: Unknown option "negativ" in [ ] (did you mean negative?)`.
 The extension points out unknown words with the closest known one, a `loop to step` pointing to a
-step that does not exist, repeated or out-of-order step numbers, a condition with
+step that does not exist, repeated or out-of-order step numbers, a choice with
 no step, a field with a typo, and so on.
 
 ## Scenario IDs
@@ -557,7 +565,7 @@ These formulas are checked by the tests (`test/oracle.test.ts`).
 ### Flow check
 
 The panel and the scenario frame list problems found in the flow: a step no scenario
-can reach, a condition no scenario uses, a `needs` that refers to a tag nobody sets, a
+can reach, a choice no scenario uses, a `needs` that refers to a tag nobody sets, a
 loop that points forward, duplicate or empty labels.
 
 ## Decision table
@@ -585,7 +593,7 @@ For this flow, in the Each-Choice mode:
 
 the decision table is:
 
-| Condition | Combinations | TSS-001 | TSS-002 | TSN-001 | TSN-002 |
+| Step | Choice | TSS-001 | TSS-002 | TSN-001 | TSN-002 |
 | --- | --- | --- | --- | --- | --- |
 | | | **Success** | | **Negative** | |
 | 1. Sign in | ok | X | X | X | |
@@ -598,7 +606,7 @@ the decision table is:
 
 How to read it:
 
-- **Rows.** Every step of the flow, in order, with its choices in the Combinations
+- **Rows.** Every step of the flow, in order, with its choices in the Choice
   column. A step without choices has nothing in that column: it gets an X when the
   scenario passes it.
 - **Columns.** The scenarios of the mode, Happy ones first under a green **Success** bar
@@ -643,7 +651,7 @@ rows, with the scenario IDs as the column heads and a Group row under them.
 The **Copy** button beside **Decision table** gives that text straight from the flow, a scenario frame or selected
 scenario notes, without drawing anything. Past 60 scenarios (All Paths of a big flow) it
 is the way to get the table: paste it into a spreadsheet and freeze the first two columns
-(Condition, Combination) so the scenarios scroll sideways.
+(Step, Choice) so the scenarios scroll sideways.
 
 ## Writing a flow that tests well
 
@@ -729,8 +737,9 @@ release, check by hand in Drawdy (about five minutes):
    and press Esc: nothing is drawn. Press it once more and choose **Auto**: it is placed at
    once. Stay on **Auto** for the steps below.
 4. Select one scenario note: the line says "1 scenario note selected", **Flow** reads
-   **Flow + Test steps**, **Scenarios** and **Flow + Scenarios** are greyed out. Press
-   **Test steps** and **Flow + Test steps**: one table, and the scenario's flow with its test
+   **Scenario flow + steps** and **Scenario flow** replace **Flow + Scenarios**, and
+   **Flow** and **Scenarios** are greyed out. Press
+   **Test steps** and **Scenario flow + steps**: one table, and the scenario's flow with its test
    steps. The buttons sit under the headings **Draw** and **Tables**, and with nothing unfolded the
    panel needs no scrolling.
 5. Select the scenario frame and press **Copy** (beside Test steps), then paste into a
