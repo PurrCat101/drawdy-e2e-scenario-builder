@@ -374,14 +374,14 @@ export async function stepsListAction(text: string, uiMode: Mode): Promise<strin
     const got = await collectSteps(text, uiMode);
     if (typeof got === "string") return got;
     const { scenarios, steps, anchor } = got;
-    const name = `Flow checklist · ${steps} ${steps === 1 ? "step" : "steps"}`;
+    const name = `Step list · ${steps} ${steps === 1 ? "step" : "steps"}`;
     const size = renderScenarioTables({ scenarios, name, origin: [0, 0], generateId, stepsList: true });
     const origin = await placeFor(anchor.x, anchor.y + anchor.height + 120, size.width, size.height);
     const out = renderScenarioTables({ scenarios, name, origin, generateId, stepsList: true });
     const failed = await put((dx, dy) => addInBatches(moved(out.elements, dx, dy)));
-    if (failed) return "Could not draw the flow checklist: " + failed;
+    if (failed) return "Could not draw the step list: " + failed;
     await flyTo([out.frameId], 0.3);
-    return `Flow checklist drawn (${steps} steps)`;
+    return `Step list drawn (${steps} steps)`;
 }
 
 /** Copy of the steps list: the text of that table, without drawing it (DRV-63). */

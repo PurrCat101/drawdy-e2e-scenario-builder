@@ -70,7 +70,7 @@ the board, `src/actions.ts` decides what to draw for each button.
   the element alone, named by its label `<label> · N scenarios` (`Test steps · MODE` for
   many scenarios), and it shows one scenario at a time (OUT-33), each as a table of its rows
   (OUT-31). A frame would own the elements inside it, and the page inside a frame did not
-  take clicks in testing; the flow checklist (OUT-67) is drawn the same way, with no frame. Each scenario's title is `<ID> · Happy|Negative[ · P<n>][ · via negative]   <choices>`,
+  take clicks in testing; the step list (OUT-67) is drawn the same way, with no frame. Each scenario's title is `<ID> · Happy|Negative[ · P<n>][ · via negative]   <choices>`,
   and its ID is the Scenario column.
 - **OUT-31** Columns: Scenario (the ID), `#`, Step, Choice, Setup, Test data, Expected
   result; one row per test step (TERM-06), the rows of each scenario in order. Step fields
@@ -84,15 +84,15 @@ the board, `src/actions.ts` decides what to draw for each button.
   cell, any case, the ID included) contains what was typed, and the position reads
   `<ID> · k of N found`; the arrows and Enter step through those, and a tab or an empty box
   ends the search. With no match it reads `No match`. The copy text (OUT-32) keeps every
-  scenario. The Flow checklist (OUT-67) has no tabs and no search box.
+  scenario. The Step list (OUT-67) has no tabs and no search box.
 - **OUT-32** The copy text (Copy to clipboard) is tab-separated, one header row
   `Scenario  #  Step  Choice  Setup  Test data  Expected result`, one row per test
   step, values with tabs, quotes or line breaks quoted for spreadsheets.
 
 ## Starter notes
 
-- **OUT-67** The flow checklist (DRV-61) is one embedded page, with no frame around it, named
-  `Flow checklist · N steps` (the name is on its iframe), holding a table per flow (`All steps` for one flow, `Flow 1`, `Flow 2`... for
+- **OUT-67** The step list (DRV-61) is one embedded page, with no frame around it, named
+  `Step list · N steps` (the name is on its iframe), holding a table per flow (`All steps` for one flow, `Flow 1`, `Flow 2`... for
   more) with the columns of OUT-31 and a last column `Req`. One row per choice of a step,
   in the order of the flow; a step with no choice is one row. A row shows the step's fields
   and the choice's fields as OUT-31 does, and in `Req` the requirement IDs of the step and
@@ -150,7 +150,7 @@ the board, `src/actions.ts` decides what to draw for each button.
   The page loads nothing from the network and links to nothing; it is plain text, so its
   text can be read and copied from it.
 - **OUT-71** The pages in the board's iframes (the decision table of OUT-70, the Test steps
-  table and the flow checklist of OUT-30 and OUT-67) use Drawdy's theme colours: their
+  table and the step list of OUT-30 and OUT-67) use Drawdy's theme colours: their
   styles read Drawdy's tokens (`--dd-accent`, `--dd-surface-panel`, `--dd-text-primary`,
   `--dd-border-medium` and the others the panel uses), each with a fallback colour for
   when the theme has no such token. So they follow light and dark themes like the panel.

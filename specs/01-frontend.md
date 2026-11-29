@@ -38,7 +38,7 @@ control: flows are written on the board, not in the panel.
   frame or interactive decision table (UI-40). Otherwise only the names show.
 - **UI-18** The action buttons, in two groups, each under a small heading: **Draw**
   (Flow + Scenarios, which is primary and full width, then Flow, Scenarios and Flow per scenario, which share one row) and
-  **Tables** (Test steps, Decision table and Flow checklist, each with a **Copy** button
+  **Tables** (Test steps, Decision table and Step list, each with a **Copy** button
   beside it: copy, copydecision, copysteps), and under Decision table a full-width
   **Decision table (interactive)** button (decisionhtml, UI-48).
 - **UI-06** (removed) Three groups with a separate Export group; see UI-18.
@@ -85,7 +85,7 @@ control: flows are written on the board, not in the panel.
   table), `table`.
 - **UI-31** Which buttons are on:
 
-  | Selection | Flow | Scenarios | Flow + Scenarios | Flow per scenario | Test steps | Decision table (both) | Flow checklist | Copy (test steps) | Copy (decision table) | Copy (flow checklist) |
+  | Selection | Flow | Scenarios | Flow + Scenarios | Flow per scenario | Test steps | Decision table (both) | Step list | Copy (test steps) | Copy (decision table) | Copy (step list) |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
   | none, text box empty | off | off | off | off | off | off | off | off | off | off |
   | none, text in the text box | on | on | on | on | on | on | on | on | on | on |
