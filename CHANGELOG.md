@@ -11,7 +11,7 @@ interactive page.
   and `Choice` (were `Condition` and `Combination`), and the test steps and copied tables
   say **Choice** where they said **Condition**. A spreadsheet that looks for the old
   heads needs the new ones.
-- **"Steps list" is now "Flow checklist", and "Per scenario" is "Flow per scenario".**
+- **"Steps list" is now "Step list", and "Per scenario" is "Flow per scenario".**
   The buttons do the same things under their new names. Scripts that read the copied text
   do not change, since the columns are the same apart from the head.
 - **With scenario notes selected, Flow + Scenarios is replaced** by two buttons, **Scenario

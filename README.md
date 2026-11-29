@@ -36,7 +36,7 @@ tooltip what to select to use it.
 | Hand test steps to a tester | **Test steps**, or **Copy** beside it and paste into a spreadsheet: one row per step, with setup, test data and expected result | [The panel](docs/panel.md#what-the-buttons-use) |
 | See which scenario takes which choice | **Decision table (interactive)**: click a step or a choice to keep only the scenarios that take it. **Decision table** draws it as boxes you can edit | [Decision table](docs/decision-table.md) |
 | Check one scenario | Select its note (`TSS-…` or `TSN-…`), **Scenario flow + steps** | [Scenario IDs](docs/modes.md#scenario-ids) |
-| Review the flow itself, not scenarios | **Flow checklist**: every step and choice once, with its requirement ids | [The panel](docs/panel.md) |
+| Review the flow itself, not scenarios | **Step list**: every step and choice once, with its requirement ids | [The panel](docs/panel.md) |
 | Compare scenarios on the diagram | **Flow per scenario**: one small flow card for each scenario | [The panel](docs/panel.md) |
 | Write in the panel instead | **Write flow**, or **Syntax** for a short reminder | [Syntax](docs/syntax.md) |
 
