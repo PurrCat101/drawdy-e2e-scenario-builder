@@ -6,7 +6,7 @@ Write an end-to-end flow as plain text on a Drawdy board. The extension draws th
 diagram, works out its test scenarios (happy, negative and loop), and gives you the test
 steps of each one as tables you can paste into a spreadsheet.
 
-![From the Template button to a flow diagram, its scenarios and the test steps of one scenario, in about a minute](docs/images/quick-start.gif)
+![From an empty board: open the panel, drop the template, draw the flow and its scenarios, pick a mode, filter the interactive decision table by a choice, and check one scenario's flow and test steps](docs/images/quick-start.gif)
 
 ## Quick start
 
