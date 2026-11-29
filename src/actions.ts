@@ -11,7 +11,7 @@ import { decisionPageElement, decisionPageSize, MAX_PAGE_SCENARIOS, type PageMod
 import type { Scenario } from "./core/scenarios";
 import { scenarioFlow, scenarioFromText, pathFails } from "./core/scenarioFlow";
 import type { Template } from "./core/templates";
-import { generateId, note, run } from "./host";
+import { generateId, run } from "./host";
 import { fitHeight, textBox } from "./textBox";
 import { toPanel } from "./webview";
 import { flyTo, moved, placeFor, put } from "./placement";
@@ -315,7 +315,7 @@ export async function decisionAction(text: string, uiMode: Mode): Promise<string
         const dt = buildDecisionTable(src.flow, src.scenarios);
         warn ||= !dt.decides;
         if (dt.columns.length > MAX_DECISION_SCENARIOS)
-            return `Could not draw: ${dt.columns.length} scenarios is too many for one decision table (at most ${MAX_DECISION_SCENARIOS}); pick Pair or Each, or press Copy decision table`;
+            return `Could not draw: ${dt.columns.length} scenarios is too many for one decision table (at most ${MAX_DECISION_SCENARIOS}); pick Pair or Each, press Decision table (interactive), or Copy beside Decision table`;
         const name = `Decision table · ${MODE_LABEL[src.mode]}`;
         const size = renderDecisionTables({ table: dt, flow: src.flow, mode: src.mode, name, origin: [0, 0], generateId });
         const origin = await placeFor(src.anchor.x, src.anchor.y + src.anchor.height + 120, size.width, size.height);
@@ -374,14 +374,14 @@ export async function stepsListAction(text: string, uiMode: Mode): Promise<strin
     const got = await collectSteps(text, uiMode);
     if (typeof got === "string") return got;
     const { scenarios, steps, anchor } = got;
-    const name = `Steps list · ${steps} ${steps === 1 ? "step" : "steps"}`;
+    const name = `Flow checklist · ${steps} ${steps === 1 ? "step" : "steps"}`;
     const size = renderScenarioTables({ scenarios, name, origin: [0, 0], generateId, stepsList: true });
     const origin = await placeFor(anchor.x, anchor.y + anchor.height + 120, size.width, size.height);
     const out = renderScenarioTables({ scenarios, name, origin, generateId, stepsList: true });
     const failed = await put((dx, dy) => addInBatches(moved(out.elements, dx, dy)));
-    if (failed) return "Could not draw the steps list: " + failed;
+    if (failed) return "Could not draw the flow checklist: " + failed;
     await flyTo([out.frameId], 0.3);
-    return `Steps list drawn (${steps} steps)`;
+    return `Flow checklist drawn (${steps} steps)`;
 }
 
 /** Copy of the steps list: the text of that table, without drawing it (DRV-63). */
@@ -404,58 +404,47 @@ async function collectSteps(text: string, uiMode: Mode) {
     return { scenarios, steps, anchor: flows[0].anchor };
 }
 
-const HINT_BOARD =
-    "Select a sticky note that starts with @builder (or a flow frame already drawn), then press the button again\n\n" +
-    "Example:\n@builder\n1. Login\n- ok\n- failed -> end\n2. Checkout\n- paid\n- card declined -> end\n\n" +
-    "Notes that do not start with @builder are not read";
+/** A selection no draw button can use: what to select instead, said in the panel (DRV-27). */
+const HINT_BOARD = "Select a note that starts with @builder (or a flow frame), then press again";
+
+/** What to say when notes could not be read as flows; "Done" when all of them could. */
+const readStatus = (problems: string[], of: number) =>
+    !problems.length
+        ? "Done"
+        : `Could not read ${of === 1 ? "this note" : `${problems.length} of ${of} notes`} as a flow: ${problems[0]}`;
 
 /** Button 1: flow diagram + scenarios from the selected notes, or scenarios again. */
-export async function actionBoard(sel: Picked[], uiMode: Mode = "pair", withFlow = true) {
-    if (!sel.length) {
-        await note(HINT_BOARD, 0, 0, "red");
-        return;
-    }
+export async function actionBoard(sel: Picked[], uiMode: Mode = "pair", withFlow = true): Promise<string> {
     // a flow frame or a scenario frame: new scenarios, in the chosen mode, from the
     // flow stored on it (DRV-21, DRV-22)
     const frame = sel.find((p) => p.meta?.e2eFlow || (p.meta?.e2eScenarios && p.meta?.flow));
     if (frame) {
         const flow = (frame.meta.e2eFlow ?? frame.meta.flow) as Flow;
-        if (!flow?.steps?.length) return;
+        if (!flow?.steps?.length) return "Cannot read the flow stored on this frame";
         await drawScenarios(flow, uiMode, frame);
-        return;
+        return "Done";
     }
     // only notes that start with @builder are read; the others are left alone
     const notes = sel.filter((p) => p.text.trim() && !p.meta?.kind && hasMarker(p.text));
-    if (!notes.length) {
-        await note(HINT_BOARD + "\n\n" + describeSel(sel), sel[0].x, sel[0].y - 220, "red");
-        return;
-    }
+    if (!notes.length) return `${HINT_BOARD}. ${describeSel(sel)}`;
+    const problems: string[] = [];
     for (const n of notes) {
         const r = parseFlowText(n.text);
         if (!r.flow.steps.length) {
-            await note(
-                "Cannot read this note as a flow\n\n" + r.warnings.slice(0, 5).join("\n"),
-                n.x,
-                n.y - 220,
-                "red"
-            );
+            problems.push(r.warnings[0] ?? "no step found (start a step with a number)");
             continue;
         }
         // "scenarios" only: the scenarios go under the note itself, with no flow drawing
         const box = withFlow ? await drawFlow(r.flow, n) : n;
         if (box) await drawScenarios(r.flow, r.mode ?? uiMode, box);
     }
+    return readStatus(problems, notes.length);
 }
 
-const HINT_FLOW =
-    "Select a sticky note that starts with @builder, then press the button again\n\n" +
-    "Example:\n@builder\n1. Login\n- ok\n- failed -> end\n2. Checkout\n- paid\n- card declined -> end\n\n" +
-    "Or select a scenario note (TSS-… / TSN-…) to see the flow of that scenario";
+const HINT_FLOW = "Select a note that starts with @builder, or a scenario note (TSS-… / TSN-…), then press again";
 
-/** What is selected, in a few words, for hint notes (helps when nothing happens). */
+/** What is selected, in a few words, for a hint (helps when nothing happens). */
 function describeSel(sel: Picked[]): string {
-    if (!sel.length)
-        return "Nothing is selected (select a note first, then press a button in the panel)";
     const p = sel[0];
     const text = p.text.replace(/\s+/g, " ").slice(0, 50);
     return `Selected: ${sel.length} item(s) (${p.type}${text ? ': "' + text + '"' : ""})`;
@@ -466,22 +455,15 @@ function describeSel(sel: Picked[]): string {
  *  - a note with the flow text   -> that flow, under the note
  *  - a scenario note (TSS-/TSN-) -> the flow of just that scenario, next to its frame
  */
-export async function actionFlow(sel: Picked[], withTable = true) {
+export async function actionFlow(sel: Picked[], withTable = true): Promise<string> {
     const items = sel.filter(
         (p) =>
             p.meta?.kind === "scenario" ||
             /^\s*TS[SN]-\d+/.test(p.text) ||
             (p.text.trim() && hasMarker(p.text))
     );
-    if (!items.length) {
-        await note(
-            HINT_FLOW + "\n\n" + describeSel(sel),
-            sel[0]?.x ?? 0,
-            (sel[0]?.y ?? 0) - 220,
-            "red"
-        );
-        return;
-    }
+    if (!items.length) return `${HINT_FLOW}. ${describeSel(sel)}`;
+    const problems: string[] = [];
     let last: string | null = null;
     for (const p of items) {
         // a scenario note keeps its data (DRV-62), or is a note of an older version
@@ -522,12 +504,7 @@ export async function actionFlow(sel: Picked[], withTable = true) {
             }
         }
         if (!sub) {
-            await note(
-                "Cannot read this note as a flow\n\n" + HINT_FLOW + "\n\n" + describeSel([p]),
-                p.x,
-                p.y - 220,
-                "red"
-            );
+            problems.push(describeSel([p]));
             continue;
         }
         // a case goes next to its scenario frame (near the note, in view); a flow
@@ -545,4 +522,5 @@ export async function actionFlow(sel: Picked[], withTable = true) {
     if (last) {
         await flyTo([last], 0.5);
     }
+    return readStatus(problems, items.length);
 }

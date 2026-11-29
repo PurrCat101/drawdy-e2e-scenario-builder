@@ -55,11 +55,17 @@ export const activate: DriverModule["activate"] = async (ctx) => {
     });
     await run("subscription:dom:element-clicked", { domElementId: BTN });
     await run("subscription:webview:message", { webviewDomId: WV_ID });
+    await run("subscription:scene:drawdy-element-selection", undefined);
     await run("subscription:dom:theme-changed", undefined);
 };
 
 export const onEvent: DriverModule["onEvent"] = async (event) => {
     if (await onPlacementEvent(event)) return;
+    // the panel follows the selection at once; its poll still catches typing in a note
+    if (event.type === "subscription:scene:drawdy-element-selection") {
+        await onPanelMessage({ type: "target" });
+        return;
+    }
     if (event.type === "subscription:dom:theme-changed") {
         setStyling(event.body.styling);
         const m = { type: "theme", css: themeCss() };

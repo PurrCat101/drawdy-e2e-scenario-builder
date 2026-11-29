@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.8.0
+
+The panel is easier to use without learning it first, and the decision table has an
+interactive page.
+
+### Read this before upgrading
+
+- **Column heads and names changed.** The decision table's left columns are now `Step`
+  and `Choice` (were `Condition` and `Combination`), and the test steps and copied tables
+  say **Choice** where they said **Condition**. A spreadsheet that looks for the old
+  heads needs the new ones.
+- **"Steps list" is now "Flow checklist", and "Per scenario" is "Flow per scenario".**
+  The buttons do the same things under their new names. Scripts that read the copied text
+  do not change, since the columns are the same apart from the head.
+- **With scenario notes selected, Flow + Scenarios is replaced** by two buttons, **Scenario
+  flow + steps** and **Scenario flow**. Flow and Flow + Scenarios keep their names.
+- **Boards drawn by earlier versions still work.** Nothing already on a board needs to be
+  drawn again.
+
+### Added
+
+- **Decision table (interactive).** The same scenarios as Decision table, as one page
+  that scrolls, with the step and choice columns and the scenario heads kept in view.
+  - **All, Pair and Each** switch the mode on the page, each with its count, and the page
+    opens on the mode the panel has chosen. A mode over 1000 scenarios is greyed out.
+  - **Happy** and **Negative** show only one kind of scenario; **Clear selected** removes
+    every filter.
+  - **Click a step or a choice** to keep only the scenarios that take it. Filters of
+    different steps combine, so a second choice narrows the first; a loop choice is marked ↻.
+  - It has no limit of 60 scenarios, unlike the boxes of Decision table.
+- A "Start here" line, with the ways to start on top, when there is nothing to use yet.
+- A **Syntax** button, and a line under the mode switch saying what the mode picks.
+- A greyed out button says in its tooltip what to select to use it.
+- Scenario counts for several selected flow notes, a scenario frame, a flow frame and an
+  interactive decision table.
+- The panel follows the selection at once, instead of up to 1.2 s later.
+- The status line wraps long messages, and screen readers announce it.
+- **The README is a start page.** It shows a quick start with a GIF and what the
+  extension can do, and links to `docs/` for the details. The check before a release and
+  the tests are in `CONTRIBUTING.md`.
+
+### Changed
+
+- **Hints are said in the panel.** A selection a button cannot use, or a note that cannot
+  be read, no longer leaves a red note on the board.
+- A selected table's Copy button reads **Copy table**.
+
+### Fixed
+
+- A comment line (`#` or `//`) in the one-line form was read as part of a step, so a
+  note with only comments drew a step named after the comment.
+
+
 ## 0.7.0
 
 ### Read this before upgrading

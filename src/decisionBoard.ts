@@ -104,8 +104,8 @@ export function renderDecisionTables(opts: {
                 flowKey: flowKey(opts.flow),
             });
         }
-        chip(xLabel, y, LABEL_W, CHIP_H, "Condition", "purple");
-        chip(xCombo, y, COMBO_W, CHIP_H, "Combinations", "gray");
+        chip(xLabel, y, LABEL_W, CHIP_H, "Step", "purple");
+        chip(xCombo, y, COMBO_W, CHIP_H, "Choice", "gray");
         y += CHIP_H + 18;
 
         for (const g of groups) {

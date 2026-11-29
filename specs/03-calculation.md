@@ -158,7 +158,7 @@ check), `src/core/analysis.ts` (remembering results).
   `TSS-001` to `TSS-003` and `TSN-001`, `TSN-002`.
 - **CALC-56** The same flow always gives the same IDs. When the flow gains or loses a
   scenario, the scenarios sorted after it of the same prefix move by one (or more);
-  the ones before it keep their ID. The README says so.
+  the ones before it keep their ID. `docs/modes.md` says so.
 - **CALC-57** Each mode numbers the scenarios it picks, in its own list (CALC-55): the
   biggest ID of a mode is its count per prefix (5 picked, 3 Happy and 2 Negative: at
   most `TSS-003` and `TSN-002`). The scenario notes, the Test steps tables, the copied

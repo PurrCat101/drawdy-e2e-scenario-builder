@@ -27,7 +27,7 @@ export { scenarioFlow } from "./scenarioFlow";
 export { buildDecisionTable, decisionToTsv, MAX_DECISION_SCENARIOS } from "./decisionTable";
 export { MODE_LABEL, noteLines, orderScenarios, reportHeader, coverageLines, requirementLines } from "./scenarioText";
 export { STEP_COLUMNS, STEPS_LIST_COLUMNS, scenarioRows, flowStepRows, flowStepsToTsv, scenariosToTsv } from "./testSteps";
-export { previewOf } from "./preview";
+export { addPreviews, previewOf, previewOfFlow } from "./preview";
 export { flowKey, pathFits, noteMatches } from "./stored";
 export { TEMPLATES, templateById, type Template } from "./templates";
 

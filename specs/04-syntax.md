@@ -1,7 +1,7 @@
 # 04 · Syntax
 
 The text a flow is written in. Code: `src/core/syntax.ts` (`parseFlowText`, `formatFlow`).
-The README's "Text syntax" is the user's guide to the same rules.
+`docs/syntax.md` is the user's guide to the same rules.
 
 ## The note
 
@@ -73,7 +73,9 @@ The README's "Text syntax" is the user's guide to the same rules.
 - **SYN-20** `Step (a | b) > Step (c | d)`: steps separated by `>`, choices in
   parentheses separated by `|`. `!label` ends negative, `-label` is negative and
   continues, `~N label` loops back to step N (`~` alone: the same step), options in
-  `[ ]` as `P1 tag=x need=a,b max=2` (`need`: `,` and, `/` or, `!` not).
+  `[ ]` as `P1 tag=x need=a,b max=2` (`need`: `,` and, `/` or, `!` not). A line that
+  starts with `#` or `//` is a comment here too (SYN-10): it is dropped before the text is
+  read, so a note of only comments has no step.
 - **SYN-21** A first word `@all`, `@pair` or `@min` picks the mode for that
   text, over the panel's switch.
 - **SYN-22** Two things of version 0.5.0 are gone with EP (CALC-39) and are read, said so,
@@ -110,6 +112,6 @@ The README's "Text syntax" is the user's guide to the same rules.
   `#` lines explain the syntax and do not change the flow. Every step has an expected
   result (`expect:`), on the step or on each of its choices, written as a value to assert
   (a number, a status, a code), and the test data is concrete (such as `user_001`), so
-  the note can be turned into automated tests as it is. The README's syntax example is
-  this note's text, word for word, so the README and the extension teach the same
-  example; the README's short examples at the top are lines of it.
+  the note can be turned into automated tests as it is. The syntax example of
+  `docs/syntax.md` is this note's text, word for word, so the docs and the extension teach
+  the same example; the README's short example is lines of it and reads without warnings.
