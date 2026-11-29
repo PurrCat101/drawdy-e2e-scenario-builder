@@ -68,7 +68,7 @@ function tableHtml(t: DecisionTable, mode: PageMode, hidden: boolean, loops: Set
         (neg.length ? `<th class="bad" colspan="${neg.length}">Negative</th>` : "") +
         `</tr>`;
     const heads =
-        `<tr class="heads"><th class="s0">Condition</th><th class="s1">Combinations</th>` +
+        `<tr class="heads"><th class="s0">Step</th><th class="s1">Choice</th>` +
         t.columns
             .map((c, k) => `<th class="${cls(k)} ${c.type === "happy" ? "ok" : "bad"}" title="${esc(c.id)}">${esc(c.id)}</th>`)
             .join("") +
@@ -268,7 +268,7 @@ ${note}${tables}
     if (kind) chips.push('<b>' + (kind === 'ok' ? 'Happy' : 'Negative') + ' only</b>');
     keys.forEach(function (key) { chips.push('<b>' + esc(filters[key].label) + '</b>'); });
     if (!chips.length) {
-      msg.innerHTML = n + ' scenarios (' + happy + ' Happy, ' + (n - happy) + ' Negative) · click a condition or a choice to see the scenarios that take it';
+      msg.innerHTML = n + ' scenarios (' + happy + ' Happy, ' + (n - happy) + ' Negative) · click a step or a choice to see the scenarios that take it';
       clear.hidden = true;
     } else {
       msg.innerHTML = chips.join(' and ') + ' · ' + (shown ? shown : 'none') + ' of ' + n + ' scenarios' + (shown ? '' : ' take all of these');

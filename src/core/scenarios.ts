@@ -654,16 +654,16 @@ export function validate(flow: Flow, g: Generated): Issue[] {
         )
             R.push({
                 lv: "warn",
-                msg: `${nm}: no condition continues to the next step`,
+                msg: `${nm}: no choice continues to the next step`,
             });
         const seen: Record<string, 1> = {};
         s.conds.forEach((c) => {
             const lb = c.label.trim();
             const cn = `${nm} > ${lb || "(no label)"}`;
-            if (!lb) R.push({ lv: "err", msg: `${nm}: a condition has no label` });
+            if (!lb) R.push({ lv: "err", msg: `${nm}: a choice has no label` });
             else {
                 if (seen[lb])
-                    R.push({ lv: "warn", msg: `${nm}: duplicate condition "${lb}"` });
+                    R.push({ lv: "warn", msg: `${nm}: duplicate choice "${lb}"` });
                 seen[lb] = 1;
             }
             if (c.action === "loop" && c.target !== null) {
@@ -691,7 +691,7 @@ export function validate(flow: Flow, g: Generated): Issue[] {
                     if (l && l[0] !== "!" && !provided[l])
                         R.push({
                             lv: "err",
-                            msg: `${cn}: need "${l}" but no condition sets that tag`,
+                            msg: `${cn}: need "${l}" but no choice sets that tag`,
                         });
                 })
             );

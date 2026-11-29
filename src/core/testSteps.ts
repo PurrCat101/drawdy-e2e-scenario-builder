@@ -7,7 +7,7 @@ import type { Flow } from "./flow";
 export const STEP_COLUMNS: { key: string; title: string }[] = [
     { key: "n", title: "#" },
     { key: "step", title: "Step" },
-    { key: "cond", title: "Condition" },
+    { key: "cond", title: "Choice" },
     { key: "pre", title: "Setup" },
     { key: "data", title: "Test data" },
     { key: "exp", title: "Expected result" },

@@ -186,12 +186,13 @@ export function parseFlowText(text: string, opts: ParseOptions = {}): ParseResul
         const r = parseBlocks(src, id, warnings);
         return { flow: { steps: r.steps }, format: "blocks", marked, mode: null, title: r.title, warnings };
     }
-    // compact: drop the @builder / @title lines, the rest is the one-liner
+    // compact: drop the comments and the @builder / @title lines, the rest is the one-liner
     let title = "";
     const body = src
         .split("\n")
         .filter((l) => {
             const t = l.trim();
+            if (isComment(t)) return false;
             const tm = t.match(/^@title\b\s*(.*)$/i);
             if (tm) {
                 title = oneLine(tm[1]);
@@ -316,7 +317,7 @@ function parseBlocks(
         if (cm) {
             open = null;
             if (!cur) {
-                warn(ln, "A condition must be under a step (start a step with a number, like `1. Step name`)");
+                warn(ln, "A choice must be under a step (start a step with a number, like `1. Step name`)");
                 continue;
             }
             curCond = parseCondLine(cm[1], ln, cur, id, loops, warn);
@@ -458,7 +459,7 @@ function parseCondLine(
         }
     }
     cond.label = unescapeBracket(cond.label);
-    if (!cond.label) warn(ln, "A condition has no name");
+    if (!cond.label) warn(ln, "A choice has no name");
 
     // [P1, negative, sets lv1, needs !master or lv2]
     for (const raw of inner.split(/[,;]/)) {

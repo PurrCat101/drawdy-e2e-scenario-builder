@@ -6,7 +6,7 @@
 // All 231 / Pairwise 17 / Each-Choice 11.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { formatFlow, hasMarker, needFromWords, needToWords, parseFlowText } from "../src/core/syntax.ts";
 import { generate, pick } from "../src/core/scenarios.ts";
@@ -192,6 +192,25 @@ test("SYN-10: comments and blank lines are ignored", () => {
     const r = parseFlowText("@builder\n# note\n// another\n\n1. a\n\n   - b\n");
     assert.deepEqual(r.warnings, []);
     assert.equal(r.flow.steps[0].conds.length, 1);
+});
+
+test("SYN-10 SYN-20: comment lines are ignored in the one-line form too", () => {
+    // a note with nothing but comments has no step: it once gave a step named after the comment
+    for (const text of ["@builder\n# only a comment", "@builder\n// only a comment\n\n  # another"]) {
+        const r = parseFlowText(text);
+        assert.deepEqual(r.flow.steps, [], text);
+        assert.deepEqual(r.warnings, ["No step found"]);
+    }
+    // comments before, between and after the one-liner change nothing, even with `>`, `|` or @ words in them
+    const plain = parseFlowText("@builder\n@all Login (ok | !fail)\n> Pay");
+    const commented = parseFlowText(
+        "@builder\n# a > b (x | y)\n@all Login (ok | !fail)\n  // @title not this\n> Pay\n# end"
+    );
+    assert.deepEqual(commented, plain);
+    assert.equal(commented.mode, "all");
+    assert.deepEqual(commented.flow.steps.map((s) => s.name), ["Login", "Pay"]);
+    // only a line that starts with # or // is a comment: inside a line they are text
+    assert.equal(parseFlowText("Open http://a (item #1 | none)").flow.steps[0].conds[0].label, "item #1");
 });
 
 test("SYN-30 SYN-31: mistakes are reported with their line", () => {
@@ -512,7 +531,7 @@ test("OUT-32: scenarios as tab-separated text for a spreadsheet", async () => {
     const flow = parseFlowText("@builder\n1. Login\n   given: g\n   data: line one\n   line two\n   then: t\n   - ok\n").flow;
     const tsv = scenariosToTsv([{ title: "TSS-001 · Happy · P1   ok", flow }]);
     const lines = tsv.split("\n");
-    assert.equal(lines[0], "Scenario\t#\tStep\tCondition\tSetup\tTest data\tExpected result");
+    assert.equal(lines[0], "Scenario\t#\tStep\tChoice\tSetup\tTest data\tExpected result");
     // a cell with two lines is quoted, so a spreadsheet keeps it in one cell
     assert.equal(lines[1], 'TSS-001 · Happy · P1\t1\t1. Login\tok\tg\t"line one\nline two"'.split("\n")[0]);
     assert.ok(tsv.includes('"line one\nline two"\tt'));
@@ -726,11 +745,13 @@ test("CALC-41: a happy scenario that passes a [negative] choice says so in its t
     assert.ok(titles.some((x: string) => /Happy/.test(x) && !/via negative/.test(x)));
 });
 
-/* ------------------- the worked examples in the README --------------------- */
+/* ------------------- the worked examples in the user docs ------------------- */
 
-test("CALC-04 CALC-11: README: the worked counting examples are in the README and give the numbers it states", () => {
-    // a Windows checkout (autocrlf) turns README into CRLF; template literals below are always LF
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+/** A user doc, with LF endings (a Windows checkout with autocrlf has CRLF). */
+const doc = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+test("CALC-04 CALC-11: docs/modes.md: the worked counting examples are there and give the numbers it states", () => {
+    const readme = doc("docs/modes.md");
     const A = `1. Sign in
 - ok
 - failed -> end
@@ -747,8 +768,8 @@ test("CALC-04 CALC-11: README: the worked counting examples are in the README an
 2. Buy a premium item
 - allowed [needs lv2]
 - blocked -> end [needs lv1]`;
-    assert.ok(readme.includes(A), "example A is in the README, word for word");
-    assert.ok(readme.includes(B), "example B is in the README, word for word");
+    assert.ok(readme.includes(A), "example A is in docs/modes.md, word for word");
+    assert.ok(readme.includes(B), "example B is in docs/modes.md, word for word");
 
     const a = generate(parseFlowText(A).flow);
     assert.equal(a.list.length, 9);
@@ -769,38 +790,60 @@ test("CALC-04 CALC-11: README: the worked counting examples are in the README an
     assert.deepEqual(b.list.map((s) => s.type).sort(), ["happy", "neg"]);
 });
 
-test("SYN-41: README: the syntax example is the starter template, word for word", () => {
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+test("SYN-41: docs/syntax.md has the starter template word for word; the README's example is lines of it", () => {
+    const syntax = doc("docs/syntax.md");
     const text = TEMPLATES[0].text.trimEnd();
-    assert.ok(readme.includes(text), "the whole starter template is in the README");
-    // the short example at the top is the first steps of it: every line is a line of the template
-    const top = readme.slice(readme.indexOf("```\n@builder") + 4, readme.indexOf("```", readme.indexOf("```\n@builder") + 4));
+    assert.ok(syntax.includes(text), "the whole starter template is in docs/syntax.md");
+    // the short example in the README: every line is a line of the template, and it reads without warnings
+    const readme = doc("README.md");
+    const at = readme.indexOf("```\n@builder") + 4;
+    const top = readme.slice(at, readme.indexOf("```", at));
     const lines = new Set(text.split("\n"));
     for (const l of top.split("\n").filter((x) => x.trim())) assert.ok(lines.has(l), `not in the template: ${l}`);
+    assert.deepEqual(parseFlowText(top).warnings, []);
     // the one-line form example reads without warnings
-    const one = readme.match(/```\n(@builder\n[^\n]+ > [^\n]+)\n```/);
+    const one = syntax.match(/```\n(@builder\n[^\n]+ > [^\n]+)\n```/);
     assert.ok(one, "a one-line example");
     const r = parseFlowText(one![1]);
     assert.deepEqual(r.warnings, []);
     assert.ok(r.flow.steps.length >= 3);
 });
 
-test("README: every link in the contents points at a heading of the README", () => {
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+test("TEST-14: every link between the user docs points at a file and a heading that exist", () => {
+    const files = ["README.md", "CONTRIBUTING.md", ...readdirSync(new URL("../docs/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => "docs/" + f)];
+    assert.ok(files.length >= 7, files.join(", "));
+    // GitHub's anchors: lower case, punctuation dropped, spaces as dashes
     const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9 _-]/g, "").replace(/ /g, "-");
-    const heads = new Set<string>();
-    let fence = false;
-    for (const l of readme.split("\n")) {
-        if (l.startsWith("```")) fence = !fence;
-        const m = !fence && l.match(/^#{2,4} (.+)$/);
-        if (m) heads.add(slug(m[1]));
+    const headsOf = (path: string) => {
+        const heads = new Set<string>();
+        let fence = false;
+        for (const l of doc(path).split("\n")) {
+            if (l.startsWith("```")) fence = !fence;
+            const m = !fence && l.match(/^#{1,4} (.+)$/);
+            if (m) heads.add(slug(m[1]));
+        }
+        return heads;
+    };
+    const exists = (path: string) => { try { readFileSync(new URL("../" + path, import.meta.url)); return true; } catch { return false; } };
+    let links = 0;
+    for (const f of files) {
+        const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : "";
+        for (const m of doc(f).matchAll(/\]\(([^)\s]+)\)/g)) {
+            const href = m[1];
+            if (/^[a-z]+:/.test(href)) continue;
+            const [file, anchor] = href.split("#");
+            const target = file ? new URL(file, "http://x/" + dir).pathname.slice(1) : f;
+            assert.ok(exists(target), `${f}: ${href} points at a file that does not exist`);
+            if (anchor) assert.ok(headsOf(target).has(anchor), `${f}: ${href} points at no heading of ${target}`);
+            links++;
+        }
     }
-    const toc = readme.slice(readme.indexOf("## Contents"), readme.indexOf("\n## Terms"));
-    const links = [...toc.matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]);
-    assert.ok(links.length >= 15, "the contents has links");
-    for (const a of links) assert.ok(heads.has(a), `no heading for #${a}`);
-    // and every heading is in the contents
-    for (const h of heads) if (h !== "contents") assert.ok(links.includes(h), `#${h} is not in the contents`);
+    assert.ok(links >= 20, "links checked: " + links);
+    // every page of docs/ is reached from the README, and leads back to it
+    for (const f of files.filter((x) => x.startsWith("docs/"))) {
+        assert.ok(doc("README.md").includes("(" + f + ")") || doc("README.md").includes("(" + f + "#"), `the README links to ${f}`);
+        assert.ok(doc(f).includes("](../README.md)"), `${f} links back to the README`);
+    }
 });
 
 test("CALC-21 CALC-64: past 1,000 paths: the late choices are found, and the message says what was done", () => {
@@ -1043,18 +1086,18 @@ test("CALC-61: no scenario at all is an error", () => {
 test("CALC-62: a step no scenario reaches is an error, and a step none of whose choices continues is a warning", () => {
     const res = messages("1. a\n- x -> end\n2. b\n- y");
     assert.ok(res.some((i) => i.lv === "err" && /2\. b: no scenario reaches this step/.test(i.msg)), JSON.stringify(res));
-    assert.ok(res.some((i) => i.lv === "warn" && /1\. a: no condition continues to the next step/.test(i.msg)), JSON.stringify(res));
+    assert.ok(res.some((i) => i.lv === "warn" && /1\. a: no choice continues to the next step/.test(i.msg)), JSON.stringify(res));
     // the last step is allowed to have no choice that continues
-    assert.ok(!messages("1. a\n- x\n2. b\n- y -> end").some((i) => /no condition continues/.test(i.msg)));
+    assert.ok(!messages("1. a\n- x\n2. b\n- y -> end").some((i) => /no choice continues/.test(i.msg)));
 });
 
 test("CALC-62: a choice without a label is an error, a duplicate label in one step is a warning", () => {
     const flow = parseFlowText("1. a\n- x\n- y\n2. b\n- ok").flow;
     flow.steps[0].conds[0].label = "  ";
     const res = validate(flow, generate(flow));
-    assert.ok(res.some((i) => i.lv === "err" && /1\. a: a condition has no label/.test(i.msg)), JSON.stringify(res));
+    assert.ok(res.some((i) => i.lv === "err" && /1\. a: a choice has no label/.test(i.msg)), JSON.stringify(res));
     const dup = messages("1. a\n- x\n- x\n2. b\n- ok");
-    assert.ok(dup.some((i) => i.lv === "warn" && /1\. a: duplicate condition "x"/.test(i.msg)), JSON.stringify(dup));
+    assert.ok(dup.some((i) => i.lv === "warn" && /1\. a: duplicate choice "x"/.test(i.msg)), JSON.stringify(dup));
 });
 
 test("CALC-62: a loop to a missing step is an error", () => {
@@ -1076,7 +1119,7 @@ test("CALC-62 CALC-13: a loop pointing forward is a warning, and acts as a skip"
 
 test("CALC-62: a `needs` tag nobody `sets` is an error", () => {
     const res = messages("1. a\n- x\n2. b\n- y [needs ghost]\n- ok");
-    assert.ok(res.some((i) => i.lv === "err" && /y: need "ghost" but no condition sets that tag/.test(i.msg)), JSON.stringify(res));
+    assert.ok(res.some((i) => i.lv === "err" && /y: need "ghost" but no choice sets that tag/.test(i.msg)), JSON.stringify(res));
 });
 
 test("CALC-66: errors are listed before warnings", () => {

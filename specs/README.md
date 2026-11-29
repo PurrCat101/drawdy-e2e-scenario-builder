@@ -38,10 +38,11 @@ keeps its number with the text "(removed)".
 1. Change the spec first: add, edit or mark as removed the rules the change touches.
 2. Change the code to match.
 3. Add or update the tests that check those rules (and name the rule IDs).
-4. Update the README where users see the change, and the CHANGELOG.
+4. Update the user docs where users see the change (the README's tour, or the page of
+   `docs/` that covers it, TEST-14), and the CHANGELOG.
 5. `npm test` passes, including the check that rule IDs are unique.
 
 Keep the spec and the code in one commit, so the history never shows them apart.
 
-The README is the user's guide and may explain more slowly or with more examples; it
-must not say anything a spec contradicts.
+The README and `docs/` are the user's guide and may explain more slowly or with more
+examples; they must not say anything a spec contradicts.

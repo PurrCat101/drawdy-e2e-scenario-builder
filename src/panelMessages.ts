@@ -1,10 +1,10 @@
-import { modeOr, type Mode } from "./core/flow";
+import { modeOr, type Flow, type Mode } from "./core/flow";
 import { hasMarker } from "./core/syntax";
-import { previewOf } from "./core/preview";
+import { addPreviews, previewOf, previewOfFlow } from "./core/preview";
 import { templateById } from "./core/templates";
 import { isBusy, setBusy } from "./host";
 import { toPanel } from "./webview";
-import { readSelection, tableCount } from "./selection";
+import { readSelection, tableCount, type Picked } from "./selection";
 import { abortCapture, cancelPlacement, endCapture, placeAutomatically, startCapture } from "./placement";
 import {
     actionBoard,
@@ -23,26 +23,39 @@ import {
 
 /** Messages from the panel's page: live counts, what is selected, and the button presses. */
 
+/** What is selected on the board that has counts of its own: flow notes, or a stored flow. */
+type Source = { id: string; text: string; from: "note" | "notes" | "frame"; count: () => object };
+
 /**
- * The text of the single `@builder` note selected on the board, whose counts the
- * panel is showing; null when the panel shows the counts of its own paste box.
+ * The selection whose counts the panel is showing; null when the panel shows the counts
+ * of its own paste box.
  */
-let noteShown: string | null = null;
-/** The selected flow note, and its text at the last poll: counted once it holds still. */
-let notePending: { id: string; text: string } | null = null;
+let shown: string | null = null;
+/** The selected source, and its text at the last look: counted once it holds still. */
+let pending: { id: string; text: string } | null = null;
 
 /** A fresh start (the driver was activated): nothing is being shown or waited for. */
 export function resetNoteState() {
-    noteShown = null;
-    notePending = null;
+    shown = null;
+    pending = null;
 }
+
+const noteSource = (flows: Picked[]): Source => ({
+    id: flows.map((p) => p.id).join(" "),
+    text: flows.map((p) => p.text).join("\u0000"),
+    from: flows.length === 1 ? "note" : "notes",
+    count: () => (flows.length === 1 ? previewOf(flows[0].text) : addPreviews(flows.map((p) => previewOf(p.text)))),
+});
+
+const frameSource = (el: Picked | undefined, flow: Flow | undefined): Source | null =>
+    el && flow?.steps?.length ? { id: el.id, text: JSON.stringify(flow), from: "frame", count: () => previewOfFlow(flow) } : null;
 
 /** Messages from the panel's page. */
 export async function onPanelMessage(m: any) {
     if (!m || typeof m !== "object") return;
     if (m.type === "preview") {
-        // a selected flow note wins over the paste box, as it does for the buttons
-        if (noteShown !== null) return;
+        // a selected flow note or frame wins over the paste box, as it does for the buttons
+        if (shown !== null) return;
         const p = previewOf(String(m.text ?? ""));
         await toPanel({ type: "counts", ...p });
         return;
@@ -56,7 +69,7 @@ export async function onPanelMessage(m: any) {
         else
             await toPanel({
                 type: "status",
-                text: "No selected sticky note starts with @builder",
+                text: "No selected note starts with @builder",
                 bad: true,
             });
         return;
@@ -101,24 +114,31 @@ export async function onPanelMessage(m: any) {
         else if (flows.length) [kind, n] = ["flows", flows.length];
         else if (flowFrame) [kind, n] = ["flowframe", 1];
         await toPanel({ type: "target", kind, n });
-        // counts and flow problems for the note being written on the board
-        if (kind === "flows" && flows.length === 1) {
-            const { id, text } = flows[0];
-            if (text !== noteShown) {
-                // a newly selected note is counted at once; a note being typed in is
+        // counts and flow problems for what the draw buttons would use
+        const source =
+            kind === "flows" ? noteSource(flows)
+            : kind === "flowframe" ? frameSource(flowFrame, flowFrame?.meta.e2eFlow)
+            : kind === "frame" ? frameSource(frame, frame?.meta.flow)
+            : kind === "decisionpage" ? frameSource(page, page?.meta.flow)
+            : null;
+        if (source) {
+            const { id, text, from } = source;
+            const key = id + "\n" + text;
+            if (key !== shown) {
+                // a newly selected one is counted at once; a note being typed in is
                 // counted when its text holds still for one poll, not on every key
-                const fresh = !notePending || notePending.id !== id;
-                const still = notePending && notePending.id === id && notePending.text === text;
-                notePending = { id, text };
+                const fresh = !pending || pending.id !== id;
+                const still = pending && pending.id === id && pending.text === text;
+                pending = { id, text };
                 if (fresh || still) {
-                    noteShown = text;
-                    await toPanel({ type: "counts", from: "note", ...previewOf(text) });
+                    shown = key;
+                    await toPanel({ type: "counts", from, ...source.count() });
                 } else await toPanel({ type: "counting" });
             }
         } else {
-            notePending = null;
-            if (noteShown !== null) {
-                noteShown = null;
+            pending = null;
+            if (shown !== null) {
+                shown = null;
                 await toPanel({ type: "recount" });
             }
         }
@@ -180,12 +200,13 @@ export async function onPanelMessage(m: any) {
             // nothing typed: use what is selected on the board (notes, scenario notes, frames)
             const sel = await readSelection();
             if (!sel.length) {
-                status = "Write a flow in the box first, or select a sticky note on the board";
+                status = "Write a flow in the box first, or select a note on the board";
             } else {
                 // DRV-60: "flowonly" is the Flow + Scenarios button of a scenario note: the flow, no test steps
-                if (m.action === "flow" || m.action === "flowonly") await actionFlow(sel, m.action === "flow");
-                else await actionBoard(sel, uiMode, m.action !== "scenarios");
-                status = "Done";
+                status =
+                    m.action === "flow" || m.action === "flowonly"
+                        ? await actionFlow(sel, m.action === "flow")
+                        : await actionBoard(sel, uiMode, m.action !== "scenarios");
             }
         }
         const shown = await endCapture(status);
