@@ -39,5 +39,5 @@
   usually none: the plain way through the flow. Pairwise and Each always include one
   (CALC-28).
 - **TERM-17 Flow checklist.** Every step and choice of the whole flow as one table
-  (OUT-67), not scenarios. Called "Steps list" up to 0.7.0; the code and the messages to
+  (OUT-67), not scenarios. Called "Steps list" up to 0.7.0 (0.8.0 renamed it); the code and the messages to
   the driver still say `stepslist`.
