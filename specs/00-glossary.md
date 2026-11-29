@@ -38,6 +38,6 @@
 - **TERM-16 Base path.** A Happy scenario that goes round loops the fewest times,
   usually none: the plain way through the flow. Pairwise and Each always include one
   (CALC-28).
-- **TERM-17 Step list.** Every step and choice of the whole flow as one table
-  (OUT-67), not scenarios. Called "Steps list" up to 0.7.0, and "Step list" from 0.8.0; the code and the messages to
+- **TERM-17 Steps list.** Every step and choice of the whole flow as one table
+  (OUT-67), not scenarios. The name since 0.7.0; the code and the messages to
   the driver still say `stepslist`.

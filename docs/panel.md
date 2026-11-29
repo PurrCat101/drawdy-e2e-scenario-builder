@@ -46,7 +46,7 @@ button says in its tooltip what to select to use it.
 | **Scenario flow** | Beside it: just the flow of each selected scenario, without its test steps |
 | **Flow per scenario** | The flow once, and under it one card with its own flow for each scenario of the chosen mode |
 | **Test steps** | The test steps of each scenario, in order, as tables: one row per test step (step, choice, setup, test data, expected result) |
-| **Step list** | Every step and every choice of the whole flow as one table (step, choice, setup, test data, expected result, **Req**): a checklist of the flow itself, not of scenarios. It does not depend on the mode and has no limit on size. Its **Copy** button copies the same text without drawing it |
+| **Steps list** | Every step and every choice of the whole flow as one table (step, choice, setup, test data, expected result, **Req**): a checklist of the flow itself, not of scenarios. It does not depend on the mode and has no limit on size. Its **Copy** button copies the same text without drawing it |
 | **Decision table** | A decision table of the same scenarios: every step as a row, each scenario as a column, as boxes you can edit (up to 60 scenarios). See [Decision table](decision-table.md) |
 | **Decision table (interactive)** | The same table as a page that scrolls and filters: click a step or a choice to see its scenarios. Best for a big flow |
 | **Copy** beside Test steps | Copies those tables, or a selected table or decision table, as tab-separated text to the clipboard, ready to paste into a spreadsheet |
@@ -69,7 +69,7 @@ selection are greyed out. In the table below, "Copy" means all three Copy button
 | a note that starts with `@builder` | on | on | on | its scenarios |
 | a table or a decision table | off | off | off | the **Copy** beside Test steps (it reads **Copy table**) copies that table; the rest are off |
 
-**Step list** is on wherever **Test steps** is, but it always lists the whole flow: with
+**Steps list** is on wherever **Test steps** is, but it always lists the whole flow: with
 scenario notes, column heads or a scenario frame selected it takes the flow they came from,
 not just those scenarios. A drawn flow frame works too.
 

@@ -30,7 +30,7 @@ There is no server: nothing leaves the user's browser.
   | `pull` | | send me the selected `@builder` note's text |
   | `template` | `id`, `place` | drop a starter note |
   | `place` | `how` (`auto` or `cancel`) | what to do with the held block (DRV-73, DRV-74) |
-  | `action` | `action`, `text`, `mode`, `place` (`hand` or `auto`, DRV-70) | a button: `flow`, `scenarios`, `board` (Flow + Scenarios), `table` (Test steps), `stepslist` (Step list), `decision`, `decisionhtml` (the interactive decision table, DRV-78), `copy` (copy the test steps or a selected table), `copydecision` (copy the decision table), `copysteps` (copy the step list) |
+  | `action` | `action`, `text`, `mode`, `place` (`hand` or `auto`, DRV-70) | a button: `flow`, `scenarios`, `board` (Flow + Scenarios), `table` (Test steps), `stepslist` (Steps list), `decision`, `decisionhtml` (the interactive decision table, DRV-78), `copy` (copy the test steps or a selected table), `copydecision` (copy the decision table), `copysteps` (copy the steps list) |
 
 - **DRV-11** Driver → panel:
 
@@ -162,17 +162,17 @@ Code: `src/placement.ts`.
   (UI-34). For each selected scenario note it draws the flow of that scenario
   next to its frame, as Flow does (DRV-23), and nothing under it: no Test steps table. The
   status is "Done". A scenario that cannot be read is said as with Flow (DRV-27).
-- **DRV-61** Step list: draws every step and every choice of the whole flow as one table
+- **DRV-61** Steps list: draws every step and every choice of the whole flow as one table
   (OUT-67), below the selection or in view, from the first of these that applies, as for
   the Decision table button (DRV-57): a selected scenario frame, selected scenario notes
   (or decision table column heads, DRV-59), selected `@builder` notes, a selected flow
   frame, the paste box text. The result does not depend on the mode and has no limit on
   size. Several scenarios or notes of one flow give one table; notes of different flows
-  give a table each, in one frame. On success the status is "Step list drawn (N steps)".
+  give a table each, in one frame. On success the status is "Steps list drawn (N steps)".
   A selected table is not a source (UI-31); Copy to clipboard copies a selected steps
   list as it copies any table (DRV-25) and says "Copied N steps".
-- **DRV-63** Copy of the step list (`copysteps`): sends `clip` with the text of the
-  step list (OUT-67) of the same source as Step list (DRV-61), `what` "steps", and
+- **DRV-63** Copy of the steps list (`copysteps`): sends `clip` with the text of the
+  steps list (OUT-67) of the same source as Steps list (DRV-61), `what` "steps", and
   draws nothing. After any copy that sends `clip` no `status` follows, so the panel's
   "Copied" line stays.
 - **DRV-26** A mode written in the text (`@all`, `@pair`, `@min`, one-line form)

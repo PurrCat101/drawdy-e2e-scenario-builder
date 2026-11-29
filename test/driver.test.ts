@@ -205,7 +205,7 @@ test("UI-06 UI-18: the buttons are in two groups, Draw and Tables, each table wi
     assert.deepEqual(order, ["Draw", "board", "scflow", "sconly", "flow", "scenarios", "flowcards", "Tables", "table", "copy", "decision", "copydecision", "decisionhtml", "stepslist", "copysteps"]);
     const label = (id: string) => block.match(new RegExp(`<button id="${id}"[^>]*>([^<]*)</button>`))![1];
     assert.deepEqual(order.filter((x) => !/^[A-Z]/.test(x)).map(label), [
-        "Flow + Scenarios", "Scenario flow + steps", "Scenario flow", "Flow", "Scenarios", "Flow per scenario", "Test steps", "Copy", "Decision table", "Copy", "Decision table (interactive)", "Step list", "Copy",
+        "Flow + Scenarios", "Scenario flow + steps", "Scenario flow", "Flow", "Scenarios", "Flow per scenario", "Test steps", "Copy", "Decision table", "Copy", "Decision table (interactive)", "Steps list", "Copy",
     ]);
     // Flow + Scenarios is the primary button
     assert.match(block, /<button id="board" class="primary-btn"/);
@@ -785,13 +785,13 @@ const REQ_FLOW = `@builder
    - paid
 `;
 
-test("DRV-61 OUT-67: Step list draws one table (no frame) with every step and choice of the flow, and a Req column", async () => {
+test("DRV-61 OUT-67: Steps list draws one table (no frame) with every step and choice of the flow, and a Req column", async () => {
     const h = await makeHost();
     await h.action("stepslist", REQ_FLOW, "pair");
     const frames = stepsFrames(h);
     assert.equal(frames.length, 1);
     assert.equal(h.find((e) => e.type === "frame").length, 0, "no frame around the steps list");
-    assert.equal(frames[0].name, "Step list · 3 steps");
+    assert.equal(frames[0].name, "Steps list · 3 steps");
     const rows = frames[0].meta.tsv.split("\n").map((r: string) => r.split("\t"));
     assert.deepEqual(rows[0], ["#", "Step", "Choice", "Setup", "Test data", "Expected result", "Req"]);
     assert.deepEqual(rows.slice(1).map((r: string[]) => [r[1], r[2], r[6]]), [
@@ -800,7 +800,7 @@ test("DRV-61 OUT-67: Step list draws one table (no frame) with every step and ch
         ["2. Pay", "paid", ""],
     ]);
     assert.equal(frames[0].meta.count, 3);
-    assert.match(lastStatus(h).text, /^Step list drawn \(3 steps\)$/);
+    assert.match(lastStatus(h).text, /^Steps list drawn \(3 steps\)$/);
     assert.equal(boardShapes(h).filter((f) => f.meta?.e2eScenarioTable && f.meta?.unit !== "steps").length, 0, "no Test steps table");
 });
 
