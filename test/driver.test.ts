@@ -1463,10 +1463,17 @@ test("UI-70: panel: a pressed button turns the status and turns every action but
         p.send({ type: "counts", counts: { all: 2, pair: 2, min: 2 }, steps: 1, issues: [] });
         p.send({ type: "target", kind: "none", n: 0 });
         assert.deepEqual(ids.filter((id) => p.els[id].disabled), [], "on with a text");
+        const timers: [() => void, number][] = [];
+        (globalThis as any).setTimeout = (f: () => void, ms: number) => timers.push([f, ms]);
+        (globalThis as any).document.getElementById("status");
         p.els.table.onclick();
+        assert.ok(ids.every((id) => p.els[id].disabled === true), "all off at once");
+        assert.notEqual(p.els.status.className, "status busy", "a quick answer shows no ring");
+        const slow = timers.find(([, ms]) => ms === 1500)!;
+        assert.ok(slow, "the ring waits 1.5 s");
+        slow[0]();
         assert.equal(p.els.status.className, "status busy", "the status turns");
         assert.equal(p.els.status.textContent, "Working...");
-        assert.ok(ids.every((id) => p.els[id].disabled === true), "all off while it works");
         // a selection change while working does not turn them on
         p.send({ type: "target", kind: "none", n: 0 });
         assert.ok(ids.every((id) => p.els[id].disabled === true));
@@ -1491,8 +1498,13 @@ test("UI-70: panel: the live counts turn when asking takes a moment, and stop wh
     const toggles: boolean[] = [];
     try {
         (globalThis as any).document.getElementById("counts").classList = { toggle: (_n: string, on: boolean) => void toggles.push(on) };
+        const timers: [() => void, number][] = [];
+        (globalThis as any).setTimeout = (f: () => void, ms: number) => timers.push([f, ms]);
         p.send({ type: "recount" });
         assert.equal(p.sent.at(-1).type, "preview");
+        assert.ok(!toggles.includes(true), "no ring yet");
+        timers.find(([, ms]) => ms === 1500)![0]();
+        assert.equal(toggles.at(-1), true, "turning after 1.5 s");
         p.send({ type: "counts", counts: null, steps: 0, issues: [] });
         assert.equal(toggles.at(-1), false, "no longer turning");
     } finally {

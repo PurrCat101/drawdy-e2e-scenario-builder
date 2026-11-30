@@ -17,8 +17,13 @@
   height), with the number of that run; the flow check no longer says "1,000" when the
   limit was another. The limits are one list in `src/core/limits.ts` (CALC-95, OUT-68).
 - **The panel shows it is working.** A pressed button turns the status with a ring and
-  turns every action button off until the answer; the live counts show the ring when
-  counting takes more than a quarter of a second (UI-70).
+  turns every action button off at once; the ring and "Working..." come only when the
+  answer takes more than 1.5 seconds, so a quick answer never flashes. The live counts
+  follow the same 1.5 s (UI-70).
+- **Copy works in a worker.** The 20,000-path walk of Copy to clipboard and Copy decision
+  table runs in a worker of the extension's own, so it no longer stalls the driver that every
+  extension of the page shares. Without a worker the same work runs in the driver
+  (DRV-62). Not yet tried on a real Drawdy.
 
 - **A drawing of too many elements is refused** before anything is placed (more than
   1,500 elements in one press): the status gives the number and the way out, and no outline

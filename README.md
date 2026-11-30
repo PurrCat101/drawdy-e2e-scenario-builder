@@ -555,7 +555,8 @@ spreadsheet, so for a flow they work out themselves (the paste box, a flow note,
 flow) they walk up to 20,000 paths. With a bigger pool Pair finds a smaller set: a flow of
 5 steps with 5 choices each gives 78 scenarios on the board and 30 when copied. A scenario
 frame or scenario note selected on the board is copied as drawn, so the copy always matches
-the board.
+the board. The walk runs in a worker the extension starts itself, so a big flow does
+not stall the page; if the browser gives no worker it runs in the driver as before.
 
 ### Flow check
 
@@ -675,6 +676,9 @@ scenario. It does not know your system, so a few things stay with the writer:
 - This version of Drawdy lets an extension have one toolbar button.
 
 ## Development
+
+The worker script for Copy (`src/workerScript.ts`) is generated from `src/core` by
+`npm run gen:worker`, which `npm run build` runs; a test fails if it is out of date.
 
 What the extension must do is written in [`specs/`](specs/README.md), one file per
 area (panel, driver, calculation, syntax, board output, testing). The specs are the

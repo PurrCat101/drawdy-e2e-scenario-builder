@@ -7,13 +7,14 @@
     "type": "module",
     "scripts": {
         "gen:editor": "node scripts/gen-editor.mjs",
-        "predev": "npm run gen:editor",
+        "gen:worker": "node scripts/gen-worker.mjs",
+        "predev": "npm run gen:editor && npm run gen:worker",
         "dev": "vite",
-        "prebuild": "npm run gen:editor",
+        "prebuild": "npm run gen:editor && npm run gen:worker",
         "build": "node build.ts",
         "typecheck": "tsc --noEmit",
         "spec:coverage": "node scripts/spec-coverage.mjs",
-        "test": "node --import ./test/register.mjs --test test/syntax.test.ts test/driver.test.ts test/oracle.test.ts test/property.test.ts test/core.test.ts test/golden.test.ts test/decision.test.ts test/limits.test.ts test/specs.test.ts",
+        "test": "node --import ./test/register.mjs --test test/syntax.test.ts test/driver.test.ts test/oracle.test.ts test/property.test.ts test/core.test.ts test/golden.test.ts test/decision.test.ts test/limits.test.ts test/worker.test.ts test/specs.test.ts",
         "build:core": "vite build --config vite.core.config.ts",
         "test:core": "node --import ./test/register.mjs --test test/core.test.ts test/oracle.test.ts test/property.test.ts"
     },

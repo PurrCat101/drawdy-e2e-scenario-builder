@@ -161,10 +161,14 @@
   // UI-70: while a button is worked out, every action button is off and the status turns;
   // the page keeps turning even when the extension is busy, so this needs no message
   var ACTION_IDS = ['flow', 'scenarios', 'board', 'table', 'stepslist', 'decision', 'copy', 'copydecision'];
-  var busy = false, busyTimer = null, lastOk = null;
+  // UI-70: a quick answer shows nothing, so the ring never flashes; it comes after this long
+  var SLOW_MS = 1500;
+  var busy = false, busyTimer = null, slowTimer = null, lastOk = null;
   function setBusy(on) {
     busy = on;
     clearTimeout(busyTimer);
+    clearTimeout(slowTimer);
+    if (on) slowTimer = setTimeout(function () { if (busy) setStatus('Working...', false, true); }, SLOW_MS);
     for (var i = 0; i < ACTION_IDS.length; i++) $(ACTION_IDS[i]).disabled = on || (lastOk ? !lastOk[ACTION_IDS[i]] : false);
     // nothing comes back in two minutes: do not leave the buttons off
     if (on) busyTimer = setTimeout(function () { setBusy(false); setStatus('No answer from the extension in 2 minutes; try again', true); }, 120000);
@@ -174,7 +178,7 @@
   function askPreview() {
     send({ type: 'preview', text: $('t').value });
     clearTimeout(countTimer);
-    countTimer = setTimeout(function () { $('counts').classList.toggle('counting', true); }, 250);
+    countTimer = setTimeout(function () { $('counts').classList.toggle('counting', true); }, SLOW_MS);
   }
   function countsDone() {
     clearTimeout(countTimer);
@@ -324,7 +328,6 @@
   ['board', 'flow', 'scenarios', 'table', 'stepslist', 'decision', 'copy', 'copydecision'].forEach(function (id) {
     $(id).onclick = function () {
       setBusy(true);
-      setStatus('Working...', false, true);
       // with scenario notes selected the Flow + Scenarios button reads "Flow only" and draws just the flow
       var action = id === 'board' && target.kind === 'scenarios' ? 'flowonly' : id;
       send({ type: 'action', action: action, text: $('t').value, mode: mode, place: place });

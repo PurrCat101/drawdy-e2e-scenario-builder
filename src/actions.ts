@@ -6,6 +6,8 @@ import { analyze } from "./core/analysis";
 import { MODE_LABEL, orderScenarios } from "./core/scenarioText";
 import { COPY_BUDGET_MS, COPY_LIMIT, FULL_BUDGET_MS, PATH_LIMIT } from "./core/analysis";
 import { heightNote, limitNotes, tooManyElements, withLimits } from "./core/limits";
+import { rehydrate } from "./core/job";
+import { runPick } from "./pickWorker";
 import { buildDecisionTable, decisionToTsv, MAX_DECISION_SCENARIOS } from "./core/decisionTable";
 import { renderDecisionTables } from "./decisionBoard";
 import type { Scenario } from "./core/scenarios";
@@ -105,24 +107,29 @@ export async function addTemplateNote(t: Template): Promise<string> {
 type Collected = { scenarios: ScenarioItem[]; anchor: Box; label: string; notes: string[] };
 
 /**
- * The analysis of a flow for a button. Copy walks further than the board does (CALC-96), but only
- * for a flow it works out itself: a frame or a note already on the board is copied as drawn.
+ * The scenarios `mode` picks for a flow, for a button. Copy walks further than the board does
+ * (CALC-96), in a worker (DRV-62), but only for a flow it works out itself: a frame or a
+ * note already on the board is copied as drawn, with the board's limits, here.
  */
-const analysisOf = (flow: Flow, notes: Set<string>, mode: Mode, big: boolean) => {
-    const a = big ? analyze(flow, COPY_BUDGET_MS, COPY_LIMIT) : analyze(flow, FULL_BUDGET_MS, PATH_LIMIT);
+const picksOf = async (flow: Flow, notes: Set<string>, mode: Mode, big: boolean): Promise<Scenario[]> => {
+    if (big) {
+        const r = await runPick({ flow, mode, budgetMs: COPY_BUDGET_MS, limit: COPY_LIMIT });
+        r.notes.forEach((n) => notes.add(n));
+        return rehydrate(flow, r.items);
+    }
+    const a = analyze(flow, FULL_BUDGET_MS, PATH_LIMIT);
     limitNotes(a, mode).forEach((n) => notes.add(n));
-    return a;
+    return a.pick(mode);
 };
 
-/** The scenarios to show as tables: the selection on the board wins over the panel's text. */
 async function collectScenarios(text: string, uiMode: Mode, forCopy = false): Promise<Collected | string> {
     const sel = await readElements(await currentSelectionIds());
     const scenarios: ScenarioItem[] = [];
     let anchor: Box | null = null;
     let label = "Test steps";
     const notes = new Set<string>();
-    const fromList = (flow: Flow, mode: Mode, big = forCopy) => {
-        for (const sc of orderScenarios(analysisOf(flow, notes, mode, big).pick(mode))) {
+    const fromList = async (flow: Flow, mode: Mode, big = forCopy) => {
+        for (const sc of orderScenarios(await picksOf(flow, notes, mode, big))) {
             const sub = scenarioFlow(flow, scenarioPath(sc));
             scenarios.push({ title: scenarioTitle(sc.id, sc.type, sc.pri, sub), flow: sub });
         }
@@ -133,7 +140,7 @@ async function collectScenarios(text: string, uiMode: Mode, forCopy = false): Pr
     const flowFrame = sel.find((x) => x.meta?.e2eFlow);
     if (frame) {
         const mode = modeOr(frame.meta.mode, uiMode);
-        fromList(frame.meta.flow as Flow, mode, false);
+        await fromList(frame.meta.flow as Flow, mode, false);
         anchor = frame;
         label = `Test steps · ${mode.toUpperCase()}`;
     } else if (scenarioNotes.length) {
@@ -157,19 +164,19 @@ async function collectScenarios(text: string, uiMode: Mode, forCopy = false): Pr
         for (const p of flowNotes) {
             const r = parseFlowText(p.text);
             if (!r.flow.steps.length) continue;
-            fromList(r.flow, r.mode ?? uiMode);
+            await fromList(r.flow, r.mode ?? uiMode);
             anchor = anchor ?? p;
         }
         label = `Test steps · ${uiMode.toUpperCase()}`;
     } else if (flowFrame) {
-        fromList(flowFrame.meta.e2eFlow as Flow, uiMode);
+        await fromList(flowFrame.meta.e2eFlow as Flow, uiMode);
         anchor = flowFrame;
         label = `Test steps · ${uiMode.toUpperCase()}`;
     } else if (text) {
         const r = parseFlowText(text);
         if (!r.flow.steps.length) return "Cannot read the flow; check the syntax";
         const mode = r.mode ?? uiMode;
-        fromList(r.flow, mode);
+        await fromList(r.flow, mode);
         anchor = await anchorFor(sel);
         label = `Test steps · ${mode.toUpperCase()}`;
     }
@@ -246,11 +253,11 @@ async function collectDecision(text: string, uiMode: Mode, forCopy = false): Pro
     const scenarioNotes = sel.filter((x) => x.meta?.kind === "scenario" && Array.isArray(x.meta.path));
     const flowNotes = sel.filter((x) => !x.meta?.kind && x.text.trim() && hasMarker(x.text));
     const flowFrame = sel.find((x) => x.meta?.e2eFlow);
-    const of = (flow: Flow, mode: Mode, anchor: Box, big = forCopy): DecisionSource => {
+    const of = async (flow: Flow, mode: Mode, anchor: Box, big = forCopy): Promise<DecisionSource> => {
         const notes = new Set<string>();
-        return { flow, mode, scenarios: analysisOf(flow, notes, mode, big).pick(mode), anchor, notes: [...notes] };
+        return { flow, mode, scenarios: await picksOf(flow, notes, mode, big), anchor, notes: [...notes] };
     };
-    if (frame) return [of(frame.meta.flow as Flow, modeOr(frame.meta.mode, uiMode), frame, false)];
+    if (frame) return [await of(frame.meta.flow as Flow, modeOr(frame.meta.mode, uiMode), frame, false)];
     if (scenarioNotes.length) {
         // the notes of the first frame: their flow is stored on it
         const first = scenarioNotes[0];
@@ -263,7 +270,7 @@ async function collectDecision(text: string, uiMode: Mode, forCopy = false): Pro
         const key = (path: unknown) => JSON.stringify(path);
         const paths = new Set(scenarioNotes.filter((p) => p.frameId === first.frameId).map((p) => key(p.meta.path)));
         const notes = new Set<string>();
-        const scenarios = analysisOf(flow, notes, mode, false).pick(mode).filter((s) => paths.has(key(scenarioPath(s))));
+        const scenarios = (await picksOf(flow, notes, mode, false)).filter((s) => paths.has(key(scenarioPath(s))));
         if (!scenarios.length) return "Could not draw: the selected scenarios are not in the flow any more";
         return [{ flow, scenarios, mode, anchor: first, notes: [...notes] }];
     }
@@ -271,15 +278,15 @@ async function collectDecision(text: string, uiMode: Mode, forCopy = false): Pro
         const out: DecisionSource[] = [];
         for (const p of flowNotes) {
             const r = parseFlowText(p.text);
-            if (r.flow.steps.length) out.push(of(r.flow, r.mode ?? uiMode, p));
+            if (r.flow.steps.length) out.push(await of(r.flow, r.mode ?? uiMode, p));
         }
         return out.length ? out : "Cannot read the flow; check the syntax";
     }
-    if (flowFrame) return [of(flowFrame.meta.e2eFlow as Flow, uiMode, flowFrame)];
+    if (flowFrame) return [await of(flowFrame.meta.e2eFlow as Flow, uiMode, flowFrame)];
     if (text) {
         const r = parseFlowText(text);
         if (!r.flow.steps.length) return "Cannot read the flow; check the syntax";
-        return [of(r.flow, r.mode ?? uiMode, await anchorFor(sel))];
+        return [await of(r.flow, r.mode ?? uiMode, await anchorFor(sel))];
     }
     return "Write a flow in the box first, or select a scenario frame / scenario note on the board";
 }
