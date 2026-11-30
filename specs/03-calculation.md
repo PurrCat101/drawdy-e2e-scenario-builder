@@ -72,8 +72,8 @@ check), `src/core/analysis.ts` (remembering results).
 - **CALC-23** Every path the search adds is a path the walk could have produced.
 - **CALC-95** No limit is silent. Every limit the tool has is named, with its number, in
   one list (`LIMITS`): the paths listed (1,000), the walked paths (200,000), the search
-  time (3 s, 0.3 s, 10 s), the scenarios of one decision table (60) and the height of a
-  table (200,000 units). When a button's result was cut by one, its status says so in
+  time (3 s, 0.3 s, 10 s), the scenarios of one decision table (60), the height of a
+  table (200,000 units) and the elements of one drawing (1,500, OUT-69). When a button's result was cut by one, its status says so in
   the words `Reached the limit of N paths: ...` (or the walked paths, the search time,
   the table height), with the number of that run, whatever the mode; a Pair or Each
   result says it picks from the first N paths. The flow check of CALC-64 says the same

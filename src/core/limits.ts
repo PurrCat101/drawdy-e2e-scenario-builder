@@ -20,6 +20,7 @@ export const LIMITS: readonly Limit[] = [
     { id: "time", name: "search time past the paths limit (3 s on a button, 0.3 s while typing, 10 s for Copy)", rule: "CALC-22" },
     { id: "decision", name: "60 scenarios in one decision table", rule: "DRV-58" },
     { id: "height", name: "200,000 units of table height", rule: "OUT-68" },
+    { id: "elements", name: "1,500 elements drawn at once", rule: "OUT-69" },
 ] as const;
 
 /**
@@ -50,3 +51,13 @@ export const withLimits = (status: string, notes: string[]) => (notes.length ? `
 
 /** OUT-68: the table drawn is cut where the board cannot go on (200,000 units high) */
 export const heightNote = () => "Reached the limit of 200,000 units of table height: the rest of the table is cut, use Copy to clipboard for all of it";
+
+/** OUT-69: most elements one press draws on the board. A guess that fits what Drawdy has been seen to take: to be set from a real board. */
+export const MAX_BOARD_ELEMENTS = 1500;
+
+/** OUT-69: why a drawing was not placed, or "" when its number of elements is allowed. Said before anything is placed. */
+export function tooManyElements(n: number): string {
+    return n > MAX_BOARD_ELEMENTS
+        ? `Could not draw: ${fmt(n)} elements is more than the limit of ${fmt(MAX_BOARD_ELEMENTS)} for one drawing; pick Pair or Each, cut the flow, or press Copy to clipboard`
+        : "";
+}

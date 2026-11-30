@@ -1543,3 +1543,19 @@ test("CALC-96: a scenario frame selected on the board is copied as drawn, with t
     assert.equal(clip.scenarios, drawnCount, "the same scenarios as on the board");
     void inFrame;
 });
+
+test("OUT-69: Flow + Scenarios of a flow that would draw more than 1,500 elements is refused, and nothing is drawn or held", async () => {
+    const h = await makeHost();
+    const before = h.scene.size;
+    h.toPanel.length = 0;
+    await h.action("board", gridFlow(8, 6), "all");
+    assert.match(lastStatus(h).text, /^Could not draw: [\d,]+ elements is more than the limit of 1,500/);
+    assert.equal(lastStatus(h).bad, true);
+    assert.ok(!h.toPanel.some((m) => m.type === "placing" && m.on), "no outline waits for the click");
+    assert.equal(h.frames().filter((f) => f.meta?.e2eScenarios).length, 0, "no scenario frame");
+    void before;
+    // the same flow in Pair is drawn
+    const ok = await makeHost();
+    await ok.action("board", gridFlow(8, 6), "pair");
+    assert.match(lastStatus(ok).text, /^Flow and scenarios drawn/);
+});

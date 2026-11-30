@@ -3,6 +3,7 @@ import type { Flow, Mode } from "./core/flow";
 import { renderFlow } from "./render";
 import { VIA_NEGATIVE } from "./core/scenarios";
 import { analyze } from "./core/analysis";
+import { limitNotes, tooManyElements } from "./core/limits";
 import { renderScenarios } from "./scenarioBoard";
 import { renderScenarioTables } from "./scenarioTable";
 import type { ScenarioItem } from "./core/testSteps";
@@ -107,7 +108,7 @@ ${failed}`, below.x, below.y - 200, "red");
 }
 
 /** Generate the scenarios for `flow` below `below` and fly to them. */
-export async function drawScenarios(flow: Flow, mode: Mode, below: Box) {
+export async function drawScenarios(flow: Flow, mode: Mode, below: Box): Promise<{ error: string; notes: string[] }> {
     // usually already worked out by the panel's preview of the same flow
     const a = analyze(flow);
     const gen = a.gen;
@@ -116,7 +117,15 @@ export async function drawScenarios(flow: Flow, mode: Mode, below: Box) {
     // the four numbers side by side, to compare the modes
     const counts = a.counts();
     const base = { flow, mode, shown, gen, issues, counts, generateId };
-    const size = frameSize(renderScenarios({ ...base, origin: [0, 0] }).elements);
+    const notes = limitNotes(a, mode);
+    const first = renderScenarios({ ...base, origin: [0, 0] }).elements;
+    // OUT-69: said before anything is placed, so the outline never waits for a drawing that will not come
+    const many = tooManyElements(first.length);
+    if (many) {
+        await note(many, below.x, below.y - 200, "red");
+        return { error: many, notes };
+    }
+    const size = frameSize(first);
     const origin = await placeFor(below.x, below.y + below.height + 120, size.w, size.h);
     const out = renderScenarios({ ...base, origin });
     const failed = await put(async (dx, dy) => {
@@ -127,7 +136,8 @@ export async function drawScenarios(flow: Flow, mode: Mode, below: Box) {
     });
     if (failed) {
         await note(`Could not draw scenarios\n${failed}`, below.x, below.y - 200, "red");
-        return;
+        return { error: `Could not draw scenarios: ${failed}`, notes };
     }
     await flyTo([out.frameId], 0.4);
+    return { error: "", notes };
 }

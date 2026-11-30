@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseFlowText } from "../src/core/syntax.ts";
 import { analyze, clearCache, COPY_BUDGET_MS, COPY_LIMIT, FULL_BUDGET_MS, PATH_LIMIT } from "../src/core/analysis.ts";
-import { heightNote, LIMITS, limitNotes, withLimits } from "../src/core/limits.ts";
+import { heightNote, LIMITS, limitNotes, MAX_BOARD_ELEMENTS, tooManyElements, withLimits } from "../src/core/limits.ts";
 import { renderScenarioTables } from "../src/scenarioTable.ts";
 import { scenarioFlow } from "../src/core/scenarioFlow.ts";
 import { scenarioPath } from "../src/drawing.ts";
@@ -13,7 +13,7 @@ const grid = (steps: number, choices: number) =>
     "@builder\n" + Array.from({ length: steps }, (_, i) => `${i + 1}. s${i}\n` + Array.from({ length: choices }, (_, j) => `   - c${i}_${j}`).join("\n")).join("\n");
 
 test("CALC-95: the limits are one list, each with a name that holds its number and the rule it is checked by", () => {
-    assert.deepEqual(LIMITS.map((l) => l.id), ["paths", "walk", "time", "decision", "height"]);
+    assert.deepEqual(LIMITS.map((l) => l.id), ["paths", "walk", "time", "decision", "height", "elements"]);
     for (const l of LIMITS) {
         assert.match(l.name, /\d/, l.id + " has its number in its name");
         assert.match(l.rule, /^(CALC|DRV|OUT)-\d+$/);
@@ -83,4 +83,11 @@ test("OUT-68: a table past 200,000 units high is cut and says so; a small one is
     const huge = renderScenarioTables({ scenarios: items(3000), name: "t", origin: [0, 0], generateId: gen });
     assert.equal(huge.cut, true);
     assert.match(heightNote(), /^Reached the limit of 200,000 units of table height: .*Copy to clipboard/);
+});
+
+test("OUT-69: a drawing of more elements than the limit is refused with the number, before anything is placed", () => {
+    assert.equal(MAX_BOARD_ELEMENTS, 1500);
+    assert.equal(tooManyElements(1500), "");
+    assert.equal(tooManyElements(10), "");
+    assert.match(tooManyElements(1590), /^Could not draw: 1,590 elements is more than the limit of 1,500 for one drawing; pick Pair or Each, cut the flow, or press Copy to clipboard$/);
 });

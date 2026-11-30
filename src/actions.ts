@@ -5,7 +5,7 @@ import { flowStepRows, scenariosToTsv, type ScenarioItem } from "./core/testStep
 import { analyze } from "./core/analysis";
 import { MODE_LABEL, orderScenarios } from "./core/scenarioText";
 import { COPY_BUDGET_MS, COPY_LIMIT, FULL_BUDGET_MS, PATH_LIMIT } from "./core/analysis";
-import { heightNote, limitNotes, withLimits } from "./core/limits";
+import { heightNote, limitNotes, tooManyElements, withLimits } from "./core/limits";
 import { buildDecisionTable, decisionToTsv, MAX_DECISION_SCENARIOS } from "./core/decisionTable";
 import { renderDecisionTables } from "./decisionBoard";
 import type { Scenario } from "./core/scenarios";
@@ -43,8 +43,8 @@ async function drawFromFlow(
 ): Promise<string> {
     if (kind === "scenarios") {
         // the scenarios only, no flow diagram
-        await drawScenarios(flow, mode, anchor);
-        return "Scenarios drawn";
+        const r = await drawScenarios(flow, mode, anchor);
+        return r.error || withLimits("Scenarios drawn", r.notes);
     }
     const box = await drawFlow(flow, anchor);
     if (!box) return "Could not draw the flow (see the note on the board)";
@@ -52,8 +52,8 @@ async function drawFromFlow(
         await flyTo([box.id], 0.5);
         return `Flow drawn (${flow.steps.length} steps)`;
     }
-    await drawScenarios(flow, mode, box);
-    return "Flow and scenarios drawn";
+    const r = await drawScenarios(flow, mode, box);
+    return r.error || withLimits("Flow and scenarios drawn", r.notes);
 }
 
 /** Draw from text typed in the panel. Returns a status line for the panel. */
@@ -187,6 +187,8 @@ export async function tableAction(text: string, uiMode: Mode): Promise<string> {
     if (typeof got === "string") return got;
     const { scenarios, anchor, label, notes } = got;
     const size = renderScenarioTables({ scenarios, name: label, origin: [0, 0], generateId });
+    const many = tooManyElements(size.elements.length);
+    if (many) return many;
     const origin = await placeFor(anchor.x, anchor.y + anchor.height + 120, size.width, size.height);
     const out = renderScenarioTables({ scenarios, name: `${label} · ${scenarios.length} scenarios`, origin, generateId });
     const failed = await put((dx, dy) => addInBatches(moved(out.elements, dx, dy)));
@@ -299,6 +301,8 @@ export async function decisionAction(text: string, uiMode: Mode): Promise<string
             return `Could not draw: ${dt.columns.length} scenarios is too many for one decision table (at most ${MAX_DECISION_SCENARIOS}); pick Pair or Each, or press Copy decision table`;
         const name = `Decision table · ${MODE_LABEL[src.mode]}`;
         const size = renderDecisionTables({ table: dt, flow: src.flow, mode: src.mode, name, origin: [0, 0], generateId });
+        const many = tooManyElements(size.elements.length);
+        if (many) return many;
         const origin = await placeFor(src.anchor.x, src.anchor.y + src.anchor.height + 120, size.width, size.height);
         const out = renderDecisionTables({ table: dt, flow: src.flow, mode: src.mode, name, origin, generateId });
         const failed = await put((dx, dy) => addInBatches(moved(out.elements, dx, dy)));
@@ -326,12 +330,14 @@ export async function stepsListAction(text: string, uiMode: Mode): Promise<strin
     const name = `Steps list · ${steps} ${steps === 1 ? "step" : "steps"}`;
     const anchor = flows[0].anchor;
     const size = renderScenarioTables({ scenarios, name, origin: [0, 0], generateId, stepsList: true });
+    const many = tooManyElements(size.elements.length);
+    if (many) return many;
     const origin = await placeFor(anchor.x, anchor.y + anchor.height + 120, size.width, size.height);
     const out = renderScenarioTables({ scenarios, name, origin, generateId, stepsList: true });
     const failed = await put((dx, dy) => addInBatches(moved(out.elements, dx, dy)));
     if (failed) return "Could not draw the steps list: " + failed;
     await flyTo([out.frameId], 0.3);
-    return `Steps list drawn (${steps} steps)`;
+    return withLimits(`Steps list drawn (${steps} steps)`, out.cut ? [heightNote()] : []);
 }
 
 const HINT_BOARD =

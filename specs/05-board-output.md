@@ -123,6 +123,14 @@ the board, `src/actions.ts` decides what to draw for each button.
   embedded page). A table that would be higher is cut there, and the status says
   `Reached the limit of 200,000 units of table height` and where the whole text is
   (Copy to clipboard).
+- **OUT-69** A press draws at most 1,500 elements on the board (`MAX_BOARD_ELEMENTS`). The
+  number of elements is known before anything is placed, so a drawing of more is refused
+  first: the status says `Could not draw: N elements is more than the limit of 1,500 for
+  one drawing; pick Pair or Each, cut the flow, or press Copy to clipboard`, nothing is
+  drawn and no outline is held. Flow + Scenarios, Scenarios, Test steps, Decision table
+  and Steps list all keep to it. 1,500 is a guess to set from a real board: a scenario
+  frame draws about one element per scenario and two more, and the path limit of 1,000
+  already keeps the usual drawing under it.
 - **OUT-66** Every frame of a decision table keeps a snapshot of the flow it was made
   from and its mode, and every column head keeps `kind: "scenario"`, its `id`, `type`,
   priority, `path` (as a scenario note keeps it, OUT-22) and `mode`. So the head can be

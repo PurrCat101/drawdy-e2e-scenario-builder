@@ -20,6 +20,10 @@
   turns every action button off until the answer; the live counts show the ring when
   counting takes more than a quarter of a second (UI-70).
 
+- **A drawing of too many elements is refused** before anything is placed (more than
+  1,500 elements in one press): the status gives the number and the way out, and no outline
+  is held (OUT-69). The number is a guess to set from a real board.
+
 ### Changed
 
 - Remembered answers are kept per path limit (CALC-96).
