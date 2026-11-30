@@ -70,6 +70,22 @@ check), `src/core/analysis.ts` (remembering results).
   panel's live counts. When it runs out, the result says so (`searchComplete`
   false) and the flow check says what is uncertain (CALC-64).
 - **CALC-23** Every path the search adds is a path the walk could have produced.
+- **CALC-95** No limit is silent. Every limit the tool has is named, with its number, in
+  one list (`LIMITS`): the paths listed (1,000), the walked paths (200,000), the search
+  time (3 s, 0.3 s, 10 s), the scenarios of one decision table (60) and the height of a
+  table (200,000 units). When a button's result was cut by one, its status says so in
+  the words `Reached the limit of N paths: ...` (or the walked paths, the search time,
+  the table height), with the number of that run, whatever the mode; a Pair or Each
+  result says it picks from the first N paths. The flow check of CALC-64 says the same
+  with the number of the run, not a fixed 1,000.
+- **CALC-96** The text a Copy button makes is for a spreadsheet, not for the board, so it
+  walks further: up to 20,000 paths and 10 s of search, for a flow it works out itself
+  (the paste box, a flow note, a drawn flow). A scenario frame or scenario note selected
+  on the board is copied as drawn, with the limits it was drawn with, so a copy always
+  matches the board. Why: with only 1,000 paths to choose from, Pair picked 78 scenarios
+  for a flow of 5 steps with 5 choices each, and 30 when it could choose among all 3,125.
+  Another limit is another list of paths, so the remembered answers (CALC-22) are kept
+  per limit.
 
 ## Priority
 

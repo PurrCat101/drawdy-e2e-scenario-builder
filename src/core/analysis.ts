@@ -12,11 +12,13 @@ export type Counts = { all: number; pair: number; min: number };
 export type Analysis = {
     flow: Flow;
     gen: Generated;
-    /** the time budget the search past 1,000 paths had */
+    /** the path limit the walk had (CALC-95) */
+    limit: number;
+    /** the time budget the search past the limit had */
     budgetMs: number;
     /** how long working out the paths took */
     ms: number;
-    /** false when the search past 1,000 paths stopped at its budget: counts may grow */
+    /** false when the search past the limit stopped at its budget: counts may grow */
     complete: boolean;
     /** the scenarios of a mode, worked out once */
     pick(mode: Mode): Scenario[];
@@ -34,10 +36,15 @@ let misses = 0;
 export const FULL_BUDGET_MS = 3000;
 /** The search budget for the panel's live counts, while the writer is typing. */
 export const PREVIEW_BUDGET_MS = 300;
+/** The paths the walk lists before it stops: the board, the panel's counts (CALC-22). */
+export const PATH_LIMIT = 1000;
+/** What Copy may walk and search: the text goes to a spreadsheet, not onto the board (CALC-96). */
+export const COPY_LIMIT = 20_000;
+export const COPY_BUDGET_MS = 10_000;
 
-function build(flow: Flow, budgetMs: number): Analysis {
+function build(flow: Flow, budgetMs: number, limit: number): Analysis {
     const t0 = Date.now();
-    const gen = generate(flow, 1000, budgetMs);
+    const gen = generate(flow, limit, budgetMs);
     const ms = Date.now() - t0;
     const picks = new Map<Mode, Scenario[]>();
     let counts: Counts | null = null;
@@ -45,6 +52,7 @@ function build(flow: Flow, budgetMs: number): Analysis {
     const a: Analysis = {
         flow,
         gen,
+        limit,
         budgetMs,
         ms,
         complete: gen.searchComplete !== false,
@@ -74,12 +82,13 @@ function build(flow: Flow, budgetMs: number): Analysis {
  * The analysis of `flow`, from memory when the same flow (same steps, choices and
  * fields) was seen recently. Keep the result read-only: it is shared.
  *
- * `budgetMs` limits the search past 1,000 paths. A remembered answer is used when it
+ * `limit` is how many paths the walk lists (CALC-95, CALC-96); `budgetMs` limits the search past it. A remembered answer is used when it
  * is complete, or had at least this budget; a quick preview of a huge flow is
  * worked out again in full when a button needs it.
  */
-export function analyze(flow: Flow, budgetMs = FULL_BUDGET_MS): Analysis {
-    const key = JSON.stringify(flow);
+export function analyze(flow: Flow, budgetMs = FULL_BUDGET_MS, limit = PATH_LIMIT): Analysis {
+    // another limit is another list of paths, so another answer (CALC-96)
+    const key = limit + "|" + JSON.stringify(flow);
     const got = cache.get(key);
     if (got && (got.complete || got.budgetMs >= budgetMs)) {
         hits++;
@@ -89,7 +98,7 @@ export function analyze(flow: Flow, budgetMs = FULL_BUDGET_MS): Analysis {
         return got;
     }
     misses++;
-    const a = build(flow, budgetMs);
+    const a = build(flow, budgetMs, limit);
     cache.delete(key);
     cache.set(key, a);
     while (cache.size > SIZE) cache.delete(cache.keys().next().value!);

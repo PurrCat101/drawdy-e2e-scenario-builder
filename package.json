@@ -1,6 +1,6 @@
 {
     "name": "drawdy-e2e-scenario-builder",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "description": "Drawdy extension: write an E2E flow, get its flow diagram and test scenarios.",
     "license": "MIT",
     "private": true,
@@ -13,7 +13,7 @@
         "build": "node build.ts",
         "typecheck": "tsc --noEmit",
         "spec:coverage": "node scripts/spec-coverage.mjs",
-        "test": "node --import ./test/register.mjs --test test/syntax.test.ts test/driver.test.ts test/oracle.test.ts test/property.test.ts test/core.test.ts test/golden.test.ts test/decision.test.ts test/specs.test.ts",
+        "test": "node --import ./test/register.mjs --test test/syntax.test.ts test/driver.test.ts test/oracle.test.ts test/property.test.ts test/core.test.ts test/golden.test.ts test/decision.test.ts test/limits.test.ts test/specs.test.ts",
         "build:core": "vite build --config vite.core.config.ts",
         "test:core": "node --import ./test/register.mjs --test test/core.test.ts test/oracle.test.ts test/property.test.ts"
     },

@@ -31,6 +31,7 @@ panel's paste box, or in any note, sticky note or text box, that starts with `@b
 - [Modes](#modes)
   - [What each mode guarantees](#what-each-mode-guarantees)
     - [The math](#the-math)
+  - [Limits](#limits)
   - [Flow check](#flow-check)
 - [Decision table](#decision-table)
 - [Writing a flow that tests well](#writing-a-flow-that-tests-well)
@@ -535,6 +536,26 @@ To check a size by hand (a flow without loops):
 
 These formulas are checked by the tests (`test/oracle.test.ts`).
 
+### Limits
+
+No limit is silent: when a button's result was cut by one, its status says
+`Reached the limit of N ...` with the number. The limits are:
+
+| Limit | What it cuts |
+| --- | --- |
+| 1,000 paths (board and panel), 20,000 (Copy) | All lists the first paths; the other modes choose from them, plus a path found for each choice and pair the list missed |
+| 200,000 walked paths | the walk of a flow with very many orders of the same rounds |
+| search time: 3 s (a button), 0.3 s (while typing), 10 s (Copy) | the search past the paths limit: some pairs of choices may be missing |
+| 60 scenarios in one decision table | drawing only; Copy decision table has no such limit |
+| 200,000 units of table height | the table drawn is cut; Copy to clipboard has all of it |
+
+**Copy walks further than the board.** Copy to clipboard and Copy decision table are for a
+spreadsheet, so for a flow they work out themselves (the paste box, a flow note, a drawn
+flow) they walk up to 20,000 paths. With a bigger pool Pair finds a smaller set: a flow of
+5 steps with 5 choices each gives 78 scenarios on the board and 30 when copied. A scenario
+frame or scenario note selected on the board is copied as drawn, so the copy always matches
+the board.
+
 ### Flow check
 
 The panel and the scenario frame list problems found in the flow: a step no scenario
@@ -723,6 +744,12 @@ release, check by hand in Drawdy (about five minutes):
    type and while it counts (if the whole page freezes for a moment, the extension
    runs on Drawdy's main thread: report it). Then press **Flow + Scenarios**: it
    should not wait again for the count.
+10. **Waiting and limits.** Paste a flow of 5 steps with 5 choices each (3,125 paths) and
+   press **Test steps**: the status turns with a ring while it works and every action
+   button is off, then says `Reached the limit of 1,000 paths: Pair picks from the first
+   1,000 ...`. Press **Copy to clipboard** with the same text: no limit note, and fewer
+   scenarios than on the board. Select the drawn scenario frame and copy: the same
+   number as on the board, with the note.
 
 The code has two halves. `src/core/` knows nothing about Drawdy: it reads the text syntax
 (`syntax.ts`, the only place that does, so the panel and the board actions always agree),

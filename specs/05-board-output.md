@@ -119,6 +119,10 @@ the board, `src/actions.ts` decides what to draw for each button.
   scenario takes the value. A value box is as tall as its text needs (OUT-50).
 - **OUT-63** (removed) A note of expected results under the decision table; they are in the
   Test steps table (OUT-31).
+- **OUT-68** A table is drawn at most 200,000 units high (the board cannot scroll an
+  embedded page). A table that would be higher is cut there, and the status says
+  `Reached the limit of 200,000 units of table height` and where the whole text is
+  (Copy to clipboard).
 - **OUT-66** Every frame of a decision table keeps a snapshot of the flow it was made
   from and its mode, and every column head keeps `kind: "scenario"`, its `id`, `type`,
   priority, `path` (as a scenario note keeps it, OUT-22) and `mode`. So the head can be

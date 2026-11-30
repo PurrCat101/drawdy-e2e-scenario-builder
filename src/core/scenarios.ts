@@ -28,7 +28,16 @@ export type Generated = {
     unreachable?: string[];
     /** false when the search past the limit stopped at its time budget */
     searchComplete?: boolean;
+    /** the path limit this was made with (CALC-95) */
+    limit: number;
+    /** the walk stopped at WALK_BOUND walked paths, not at the limit (CALC-24, CALC-95) */
+    walkBounded: boolean;
+    /** the time budget of the search past the limit, in ms */
+    budgetMs: number;
 };
+
+/** 1000 -> "1,000" (CALC-95: a limit is always named with its number) */
+export const fmt = (n: number) => n.toLocaleString("en-US");
 
 export type Issue = { lv: "err" | "warn"; msg: string };
 
@@ -170,6 +179,7 @@ export function generate(flow: Flow, limit = 1000, budgetMs = 3000): Generated {
     const steps = flow.steps;
     const out: PathItem[][] = [];
     let capped = false;
+    let walkBounded = false;
     const idx: Record<string, number> = {};
     steps.forEach((s, i) => {
         idx[s.id] = i;
@@ -190,7 +200,10 @@ export function generate(flow: Flow, limit = 1000, budgetMs = 3000): Generated {
         }
         out.push(path);
     };
-    const full = () => out.length >= limit || walked >= Math.max(limit, WALK_BOUND);
+    const full = () => {
+        if (walked >= Math.max(limit, WALK_BOUND)) walkBounded = true;
+        return out.length >= limit || walkBounded;
+    };
 
     /** distinct loops: the steps they go back to (only those steps' last pick matters) */
     const distinctTargets = new Set<number>();
@@ -422,7 +435,7 @@ export function generate(flow: Flow, limit = 1000, budgetMs = 3000): Generated {
         out.forEach((p) => p.forEach((v) => v.c && used.add(v.c.id)));
         unreachable = [...condById.keys()].filter((id) => !used.has(id));
     }
-    return { list, capped, extra, pairsComplete, unreachable, searchComplete };
+    return { list, capped, extra, pairsComplete, unreachable, searchComplete, limit, walkBounded, budgetMs };
 }
 
 /**
@@ -669,8 +682,8 @@ export function validate(flow: Flow, g: Generated): Issue[] {
         R.push({
             lv: "warn",
             msg:
-                (first >= 1000
-                    ? `More than 1,000 paths: All lists the first 1,000${added}. `
+                (first >= g.limit
+                    ? `More than ${fmt(g.limit)} paths: All lists the first ${fmt(g.limit)}${added}. `
                     : `Too many orders of the same rounds to walk them all: All lists the ${first} scenarios found first${added}. `) +
                 (g.pairsComplete === false
                     ? "Every choice is covered, but not every pair (the search ran out of time). "

@@ -4,6 +4,8 @@ import { renderScenarioTables } from "./scenarioTable";
 import { flowStepRows, scenariosToTsv, type ScenarioItem } from "./core/testSteps";
 import { analyze } from "./core/analysis";
 import { MODE_LABEL, orderScenarios } from "./core/scenarioText";
+import { COPY_BUDGET_MS, COPY_LIMIT, FULL_BUDGET_MS, PATH_LIMIT } from "./core/analysis";
+import { heightNote, limitNotes, withLimits } from "./core/limits";
 import { buildDecisionTable, decisionToTsv, MAX_DECISION_SCENARIOS } from "./core/decisionTable";
 import { renderDecisionTables } from "./decisionBoard";
 import type { Scenario } from "./core/scenarios";
@@ -100,16 +102,27 @@ export async function addTemplateNote(t: Template): Promise<string> {
  * the panel, from a selected scenario frame (all its scenarios) or from selected
  * scenario notes.
  */
-type Collected = { scenarios: ScenarioItem[]; anchor: Box; label: string };
+type Collected = { scenarios: ScenarioItem[]; anchor: Box; label: string; notes: string[] };
+
+/**
+ * The analysis of a flow for a button. Copy walks further than the board does (CALC-96), but only
+ * for a flow it works out itself: a frame or a note already on the board is copied as drawn.
+ */
+const analysisOf = (flow: Flow, notes: Set<string>, mode: Mode, big: boolean) => {
+    const a = big ? analyze(flow, COPY_BUDGET_MS, COPY_LIMIT) : analyze(flow, FULL_BUDGET_MS, PATH_LIMIT);
+    limitNotes(a, mode).forEach((n) => notes.add(n));
+    return a;
+};
 
 /** The scenarios to show as tables: the selection on the board wins over the panel's text. */
-async function collectScenarios(text: string, uiMode: Mode): Promise<Collected | string> {
+async function collectScenarios(text: string, uiMode: Mode, forCopy = false): Promise<Collected | string> {
     const sel = await readElements(await currentSelectionIds());
     const scenarios: ScenarioItem[] = [];
     let anchor: Box | null = null;
     let label = "Test steps";
-    const fromList = (flow: Flow, mode: Mode) => {
-        for (const sc of orderScenarios(analyze(flow).pick(mode))) {
+    const notes = new Set<string>();
+    const fromList = (flow: Flow, mode: Mode, big = forCopy) => {
+        for (const sc of orderScenarios(analysisOf(flow, notes, mode, big).pick(mode))) {
             const sub = scenarioFlow(flow, scenarioPath(sc));
             scenarios.push({ title: scenarioTitle(sc.id, sc.type, sc.pri, sub), flow: sub });
         }
@@ -120,7 +133,7 @@ async function collectScenarios(text: string, uiMode: Mode): Promise<Collected |
     const flowFrame = sel.find((x) => x.meta?.e2eFlow);
     if (frame) {
         const mode = modeOr(frame.meta.mode, uiMode);
-        fromList(frame.meta.flow as Flow, mode);
+        fromList(frame.meta.flow as Flow, mode, false);
         anchor = frame;
         label = `Test steps · ${mode.toUpperCase()}`;
     } else if (scenarioNotes.length) {
@@ -162,7 +175,7 @@ async function collectScenarios(text: string, uiMode: Mode): Promise<Collected |
     }
     if (!scenarios.length || !anchor)
         return "Write a flow in the box first, or select a scenario frame / scenario note on the board";
-    return { scenarios, anchor, label };
+    return { scenarios, anchor, label, notes: [...notes] };
 }
 
 /**
@@ -172,14 +185,14 @@ async function collectScenarios(text: string, uiMode: Mode): Promise<Collected |
 export async function tableAction(text: string, uiMode: Mode): Promise<string> {
     const got = await collectScenarios(text, uiMode);
     if (typeof got === "string") return got;
-    const { scenarios, anchor, label } = got;
+    const { scenarios, anchor, label, notes } = got;
     const size = renderScenarioTables({ scenarios, name: label, origin: [0, 0], generateId });
     const origin = await placeFor(anchor.x, anchor.y + anchor.height + 120, size.width, size.height);
     const out = renderScenarioTables({ scenarios, name: `${label} · ${scenarios.length} scenarios`, origin, generateId });
     const failed = await put((dx, dy) => addInBatches(moved(out.elements, dx, dy)));
     if (failed) return "Could not draw the table: " + failed;
     await flyTo([out.frameId], 0.3);
-    return `Table drawn (${scenarios.length} scenarios)`;
+    return withLimits(`Table drawn (${scenarios.length} scenarios)`, out.cut ? [...notes, heightNote()] : notes);
 }
 
 /**
@@ -195,9 +208,9 @@ export async function copyAction(text: string, uiMode: Mode): Promise<string> {
         await toPanel({ type: "clip", text: table.meta.tsv, scenarios: tableCount(table.meta), what: table.meta.unit });
         return "";
     }
-    const got = await collectScenarios(text, uiMode);
+    const got = await collectScenarios(text, uiMode, true);
     if (typeof got === "string") return got;
-    await toPanel({ type: "clip", text: scenariosToTsv(got.scenarios), scenarios: got.scenarios.length });
+    await toPanel({ type: "clip", text: scenariosToTsv(got.scenarios), scenarios: got.scenarios.length, notes: got.notes });
     return "";
 }
 
@@ -207,7 +220,7 @@ export async function copyAction(text: string, uiMode: Mode): Promise<string> {
  * MAX_DECISION_SCENARIOS (DRV-58). One long row of scenarios, for a spreadsheet.
  */
 export async function copyDecisionAction(text: string, uiMode: Mode): Promise<string> {
-    const got = await collectDecision(text, uiMode);
+    const got = await collectDecision(text, uiMode, true);
     if (typeof got === "string") return got;
     const parts: string[] = [];
     let n = 0;
@@ -217,22 +230,25 @@ export async function copyDecisionAction(text: string, uiMode: Mode): Promise<st
         parts.push(decisionToTsv(dt));
         n += dt.columns.length;
     }
-    await toPanel({ type: "clip", text: parts.join("\n\n"), scenarios: n });
+    await toPanel({ type: "clip", text: parts.join("\n\n"), scenarios: n, notes: [...new Set(got.flatMap((s) => s.notes))] });
     return "";
 }
 
 /** A flow and the scenarios to make a decision table of, with where to draw it. */
-type DecisionSource = { flow: Flow; scenarios: Scenario[]; mode: Mode; anchor: Box };
+type DecisionSource = { flow: Flow; scenarios: Scenario[]; mode: Mode; anchor: Box; notes: string[] };
 
 /** The same choice as Table (DRV-24), but with the scenarios themselves and their flow. */
-async function collectDecision(text: string, uiMode: Mode): Promise<DecisionSource[] | string> {
+async function collectDecision(text: string, uiMode: Mode, forCopy = false): Promise<DecisionSource[] | string> {
     const sel = await readElements(await currentSelectionIds());
     const frame = sel.find((p) => p.meta?.e2eScenarios && p.meta?.flow);
     const scenarioNotes = sel.filter((x) => x.meta?.kind === "scenario" && Array.isArray(x.meta.path));
     const flowNotes = sel.filter((x) => !x.meta?.kind && x.text.trim() && hasMarker(x.text));
     const flowFrame = sel.find((x) => x.meta?.e2eFlow);
-    const of = (flow: Flow, mode: Mode, anchor: Box): DecisionSource => ({ flow, mode, scenarios: analyze(flow).pick(mode), anchor });
-    if (frame) return [of(frame.meta.flow as Flow, modeOr(frame.meta.mode, uiMode), frame)];
+    const of = (flow: Flow, mode: Mode, anchor: Box, big = forCopy): DecisionSource => {
+        const notes = new Set<string>();
+        return { flow, mode, scenarios: analysisOf(flow, notes, mode, big).pick(mode), anchor, notes: [...notes] };
+    };
+    if (frame) return [of(frame.meta.flow as Flow, modeOr(frame.meta.mode, uiMode), frame, false)];
     if (scenarioNotes.length) {
         // the notes of the first frame: their flow is stored on it
         const first = scenarioNotes[0];
@@ -244,9 +260,10 @@ async function collectDecision(text: string, uiMode: Mode): Promise<DecisionSour
         const mode = modeOr(fr?.meta?.mode, uiMode);
         const key = (path: unknown) => JSON.stringify(path);
         const paths = new Set(scenarioNotes.filter((p) => p.frameId === first.frameId).map((p) => key(p.meta.path)));
-        const scenarios = analyze(flow).pick(mode).filter((s) => paths.has(key(scenarioPath(s))));
+        const notes = new Set<string>();
+        const scenarios = analysisOf(flow, notes, mode, false).pick(mode).filter((s) => paths.has(key(scenarioPath(s))));
         if (!scenarios.length) return "Could not draw: the selected scenarios are not in the flow any more";
-        return [{ flow, scenarios, mode, anchor: first }];
+        return [{ flow, scenarios, mode, anchor: first, notes: [...notes] }];
     }
     if (flowNotes.length) {
         const out: DecisionSource[] = [];
@@ -274,6 +291,7 @@ export async function decisionAction(text: string, uiMode: Mode): Promise<string
     if (typeof got === "string") return got;
     let drawn = 0;
     let first = "";
+    const notes = [...new Set(got.flatMap((s) => s.notes))];
     for (const src of got) {
         const dt = buildDecisionTable(src.flow, src.scenarios);
         if (!dt.conditions.length) return "Cannot draw a decision table: the flow has no step with two or more choices";
@@ -289,7 +307,7 @@ export async function decisionAction(text: string, uiMode: Mode): Promise<string
         first = first || out.frameIds[0];
     }
     await flyTo([first], 0.3);
-    return `Decision table drawn (${drawn} scenarios)`;
+    return withLimits(`Decision table drawn (${drawn} scenarios)`, notes);
 }
 
 /**

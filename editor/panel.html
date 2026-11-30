@@ -50,6 +50,16 @@
   .primary:hover { background: var(--lime2); }
   .status { min-height: 18px; font-size: 12px; color: var(--mut); margin-top: 8px; }
   .status.bad { color: var(--bad); }
+  /* UI-70: something is being worked out: a turning ring before the words */
+  .status.busy::before, .counts.counting::after {
+    content: ''; display: inline-block; width: 10px; height: 10px; box-sizing: border-box;
+    border: 2px solid var(--mut); border-top-color: transparent; border-radius: 50%;
+    animation: ddspin .8s linear infinite; vertical-align: -1px;
+  }
+  .status.busy::before { margin-right: 6px; }
+  .counts.counting::after { margin-left: 6px; }
+  @keyframes ddspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .status.busy::before, .counts.counting::after { animation: none; } }
   details { margin-top: 10px; font-size: 12px; color: var(--mut); }
   details code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
   summary { cursor: pointer; }
@@ -143,10 +153,32 @@
   var place = 'hand';
 
   function send(m) { api.postMessage(m); }
-  function setStatus(text, bad) {
+  function setStatus(text, bad, busyNow) {
     var s = $('status');
     s.textContent = text || '';
-    s.className = 'status' + (bad ? ' bad' : '');
+    s.className = 'status' + (bad ? ' bad' : '') + (busyNow ? ' busy' : '');
+  }
+  // UI-70: while a button is worked out, every action button is off and the status turns;
+  // the page keeps turning even when the extension is busy, so this needs no message
+  var ACTION_IDS = ['flow', 'scenarios', 'board', 'table', 'stepslist', 'decision', 'copy', 'copydecision'];
+  var busy = false, busyTimer = null, lastOk = null;
+  function setBusy(on) {
+    busy = on;
+    clearTimeout(busyTimer);
+    for (var i = 0; i < ACTION_IDS.length; i++) $(ACTION_IDS[i]).disabled = on || (lastOk ? !lastOk[ACTION_IDS[i]] : false);
+    // nothing comes back in two minutes: do not leave the buttons off
+    if (on) busyTimer = setTimeout(function () { setBusy(false); setStatus('No answer from the extension in 2 minutes; try again', true); }, 120000);
+  }
+  // UI-70: the live counts turn when they take more than a moment
+  var countTimer = null;
+  function askPreview() {
+    send({ type: 'preview', text: $('t').value });
+    clearTimeout(countTimer);
+    countTimer = setTimeout(function () { $('counts').classList.toggle('counting', true); }, 250);
+  }
+  function countsDone() {
+    clearTimeout(countTimer);
+    $('counts').classList.toggle('counting', false);
   }
   var lastCounts = null;
   var MODE_NAME = { all: 'All', pair: 'Pair', min: 'Each' };
@@ -244,10 +276,11 @@
     $('flow').textContent = k === 'scenarios' ? 'Flow + Test steps' : 'Flow';
     // and the button that would draw new scenarios (off here) draws just the flow, no test steps
     $('board').textContent = k === 'scenarios' ? 'Flow only' : 'Flow + Scenarios';
+    lastOk = ok;
     var why = 'Not available for what is selected';
     ['flow', 'scenarios', 'board', 'table', 'stepslist', 'decision', 'copy', 'copydecision'].forEach(function (id) {
       var b = $(id);
-      b.disabled = !ok[id];
+      b.disabled = busy || !ok[id];
       if (!b.getAttribute('data-title')) b.setAttribute('data-title', b.title);
       b.title = ok[id] ? b.getAttribute('data-title') : why;
     });
@@ -283,14 +316,15 @@
   function preview() {
     clearTimeout(timer);
     var wait = Math.min(2000, Math.max(250, lastMs * 1.5));
-    timer = setTimeout(function () { send({ type: 'preview', text: $('t').value }); }, wait);
+    timer = setTimeout(askPreview, wait);
   }
   $('t').addEventListener('input', preview);
   $('pull').onclick = function () { send({ type: 'pull' }); };
 
   ['board', 'flow', 'scenarios', 'table', 'stepslist', 'decision', 'copy', 'copydecision'].forEach(function (id) {
     $(id).onclick = function () {
-      setStatus('Working...');
+      setBusy(true);
+      setStatus('Working...', false, true);
       // with scenario notes selected the Flow + Scenarios button reads "Flow only" and draws just the flow
       var action = id === 'board' && target.kind === 'scenarios' ? 'flowonly' : id;
       send({ type: 'action', action: action, text: $('t').value, mode: mode, place: place });
@@ -329,6 +363,7 @@
       $('t').value = m.text;
       preview();
     } else if (m.type === 'counts') {
+      countsDone();
       var box = $('counts');
       box.textContent = '';
       if (!m.counts) {
@@ -368,14 +403,16 @@
       $('counts').title = 'Counting when you stop typing';
     } else if (m.type === 'recount') {
       // the flow note was unselected: show the paste box's counts again
-      send({ type: 'preview', text: $('t').value });
+      askPreview();
     } else if (m.type === 'placing') {
       $('placing').hidden = !m.on;
     } else if (m.type === 'status') {
+      setBusy(false);
       setStatus(m.text, m.bad);
     } else if (m.type === 'clip') {
+      setBusy(false);
       var ta = $('clip'), ok = false;
-      var done = 'Copied ' + m.scenarios + ' ' + (m.what || 'scenario(s)') + '. Paste with Ctrl+V';
+      var done = 'Copied ' + m.scenarios + ' ' + (m.what || 'scenario(s)') + '. Paste with Ctrl+V' + (m.notes && m.notes.length ? ' · ' + m.notes.join(' · ') : '');
       var fail = 'Could not copy (the browser blocked the clipboard)';
       ta.value = m.text;
       ta.focus();

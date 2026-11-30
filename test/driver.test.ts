@@ -1161,15 +1161,18 @@ test("UI-34 DRV-60: panel: with scenario notes selected Flow + Scenarios reads F
         p.sent.length = 0;
         p.els.board.onclick();
         assert.equal(p.sent.at(-1).action, "flowonly");
+        p.send({ type: "status", text: "Done" });
         // the Flow button keeps its own action
         p.els.flow.onclick();
         assert.equal(p.sent.at(-1).action, "flow");
+        p.send({ type: "status", text: "Done" });
         // another selection: the old label and action are back
         p.send({ type: "target", kind: "flows", n: 1 });
         assert.equal(p.els.board.textContent, "Flow + Scenarios");
         assert.doesNotMatch(p.els.board.title, /only the flow/);
         p.els.board.onclick();
         assert.equal(p.sent.at(-1).action, "board");
+        p.send({ type: "status", text: "Done" });
         // a flow frame: the button is on and has its old label
         p.send({ type: "target", kind: "flowframe", n: 1 });
         assert.equal(p.els.board.textContent, "Flow + Scenarios");
@@ -1449,4 +1452,94 @@ test("CALC-39: a mode 'ep' (a board drawn before 0.6.0, an old panel) is read as
     await g.action("table", FLOW, "ep");
     const names = g.frames().filter((f) => f.meta?.e2eScenarioTable).map((f) => f.name);
     assert.match(names[0], /^Test steps · PAIR · 2 scenarios$/);
+});
+
+
+test("UI-70: panel: a pressed button turns the status and turns every action button off until the answer comes", () => {
+    const p = loadPanel();
+    try {
+        const ids = ["flow", "scenarios", "board", "table", "stepslist", "decision", "copy", "copydecision"];
+        p.els.t.value = "1. a\n- x\n- y";
+        p.send({ type: "counts", counts: { all: 2, pair: 2, min: 2 }, steps: 1, issues: [] });
+        p.send({ type: "target", kind: "none", n: 0 });
+        assert.deepEqual(ids.filter((id) => p.els[id].disabled), [], "on with a text");
+        p.els.table.onclick();
+        assert.equal(p.els.status.className, "status busy", "the status turns");
+        assert.equal(p.els.status.textContent, "Working...");
+        assert.ok(ids.every((id) => p.els[id].disabled === true), "all off while it works");
+        // a selection change while working does not turn them on
+        p.send({ type: "target", kind: "none", n: 0 });
+        assert.ok(ids.every((id) => p.els[id].disabled === true));
+        // the answer: a status, with the limits it reached in its words
+        p.send({ type: "status", text: "Table drawn (3 scenarios) · Reached the limit of 1,000 paths: Pair picks from the first 1,000" });
+        assert.equal(p.els.status.className, "status");
+        assert.match(p.els.status.textContent, /Reached the limit of 1,000 paths/);
+        assert.ok(ids.every((id) => p.els[id].disabled === false), "on again");
+        // a copy ends with the clip message instead
+        p.els.copy.onclick();
+        assert.ok(p.els.copy.disabled);
+        p.send({ type: "clip", text: "a\tb", scenarios: 2, notes: ["Reached the limit of 20,000 paths: All lists the first 20,000"] });
+        assert.ok(ids.every((id) => p.els[id].disabled === false));
+        assert.match(p.els.status.textContent, /^Copied 2 scenario\(s\)\. Paste with Ctrl\+V · Reached the limit of 20,000 paths/);
+    } finally {
+        p.restore();
+    }
+});
+
+test("UI-70: panel: the live counts turn when asking takes a moment, and stop when they come", () => {
+    const p = loadPanel();
+    const toggles: boolean[] = [];
+    try {
+        (globalThis as any).document.getElementById("counts").classList = { toggle: (_n: string, on: boolean) => void toggles.push(on) };
+        p.send({ type: "recount" });
+        assert.equal(p.sent.at(-1).type, "preview");
+        p.send({ type: "counts", counts: null, steps: 0, issues: [] });
+        assert.equal(toggles.at(-1), false, "no longer turning");
+    } finally {
+        p.restore();
+    }
+});
+
+/** steps x choices paths, for the limits (5 x 5 = 3,125 paths, past the board's 1,000) */
+const gridFlow = (steps: number, choices: number) =>
+    "@builder\n" + Array.from({ length: steps }, (_, i) => `${i + 1}. s${i}\n` + Array.from({ length: choices }, (_, j) => `   - c${i}_${j}`).join("\n")).join("\n");
+
+test("CALC-95: a button past the path limit says so in its status, with the number and the mode", async () => {
+    const h = await makeHost();
+    await h.action("table", gridFlow(5, 5), "pair");
+    assert.match(lastStatus(h).text, /^Table drawn \(\d+ scenarios\) · Reached the limit of 1,000 paths: Pair picks from the first 1,000 and \d+ more found to cover every choice$/);
+    const small = await makeHost();
+    await small.action("table", gridFlow(3, 3), "pair");
+    assert.match(lastStatus(small).text, /^Table drawn \(\d+ scenarios\)$/, "under every limit nothing is added");
+});
+
+test("CALC-96: Copy to clipboard walks 20,000 paths for a flow it works out: fewer scenarios in Pair than the board draws, and no note", async () => {
+    const text = gridFlow(5, 5);
+    const board = await makeHost();
+    await board.action("table", text, "pair");
+    const onBoard = Number(lastStatus(board).text.match(/\((\d+) scenarios\)/)![1]);
+    const h = await makeHost();
+    await h.action("copy", text, "pair");
+    const clip = h.lastClip();
+    assert.ok(clip.scenarios >= 25 && clip.scenarios < onBoard, `${clip.scenarios} < ${onBoard}`);
+    assert.deepEqual(clip.notes, []);
+    // a flow past 20,000 paths says so, with its number
+    const big = await makeHost();
+    await big.action("copy", gridFlow(8, 6), "pair");
+    assert.match(big.lastClip().notes.join(" "), /Reached the limit of 20,000 paths: Pair picks from the first 20,000/);
+});
+
+test("CALC-96: a scenario frame selected on the board is copied as drawn, with the board's limit, so the copy matches it", async () => {
+    const text = gridFlow(5, 5);
+    const h = await makeHost();
+    await h.action("board", text, "pair");
+    const frame = h.frames().find((f) => f.meta?.e2eScenarios)!;
+    const inFrame = frame.meta.count ?? undefined;
+    h.select(h.idOf(frame));
+    await h.action("copy", text, "pair");
+    const clip = h.lastClip();
+    assert.match(clip.notes.join(" "), /Reached the limit of 1,000 paths/);
+    const drawnCount = h.find((e) => e.meta?.kind === "scenario").length;
+    assert.equal(clip.scenarios, drawnCount, "the same scenarios as on the board");
+    void inFrame;
 });

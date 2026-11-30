@@ -103,6 +103,15 @@ control: flows are written on the board, not in the panel.
   the flow allows.", "Pair: every choice, and every pair of choices that can meet.",
   "Each: every choice at least once."
 
+## Waiting
+
+- **UI-70** When an action button is pressed, the status shows "Working..." with a turning
+  ring before it and every action button is off until the answer (a `status` or a `clip`
+  message) comes; two minutes without an answer turn the buttons on again and say so.
+  The live counts show the same ring when asking takes longer than a quarter of a second,
+  until the counts come. The ring is the panel's own: it turns while the extension is busy
+  and needs no message from it. With reduced motion asked for, it does not turn.
+
 ## Placing
 
 - **UI-60** Under the mode line, a switch **Place**: **By hand** (default) and

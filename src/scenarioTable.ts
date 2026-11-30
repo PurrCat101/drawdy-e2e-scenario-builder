@@ -79,7 +79,7 @@ export function renderScenarioTables(opts: {
     generateId: () => string;
     /** a steps list of whole flows (one table per flow, with Req) instead of the tables of scenarios */
     stepsList?: boolean;
-}): { frameId: string; elements: DrawdyElementSchema[]; width: number; height: number } {
+}): { frameId: string; elements: DrawdyElementSchema[]; width: number; height: number; cut: boolean } {
     const { scenarios, name, origin, generateId } = opts;
     const COLS = opts.stepsList ? LIST_COLS : COLS_SCENARIO;
     const [ox, oy] = origin;
@@ -100,7 +100,8 @@ export function renderScenarioTables(opts: {
     });
     const frameW = tableW + 80 + 24;
     const compW = tableW + 24;
-    const compH = Math.min(MAX_H, Math.round(inner * 1.03) + 24);
+    const wantH = Math.round(inner * 1.03) + 24;
+    const compH = Math.min(MAX_H, wantH);
     const frameH = compH + 80;
     const elements: DrawdyElementSchema[] = [
         {
@@ -131,7 +132,7 @@ export function renderScenarioTables(opts: {
             },
         } as DrawdyElementSchema,
     ];
-    return { frameId, elements, width: frameW, height: frameH };
+    return { frameId, elements, width: frameW, height: frameH, cut: wantH > MAX_H };
 }
 
 export function renderScenarioTable(opts: {
