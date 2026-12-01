@@ -147,6 +147,16 @@ control: flows are written on the board, not in the panel.
   mode in one line without hovering, with the long names: "All: …", "Pairwise: …",
   "Each-choice: …".
 
+## Waiting
+
+- **UI-70** When an action button is pressed, every action button is off at once until the
+  answer (a `status` or a `clip` message) comes; two minutes without an answer turn the
+  buttons on again and say so. Only when the answer takes longer than 1.5 seconds does the
+  status show "Working..." with a turning ring before it, so a quick answer never flashes.
+  The live counts show the same ring when asking takes longer than 1.5 seconds,
+  until the counts come. The ring is the panel's own: it turns while the extension is busy
+  and needs no message from it. With reduced motion asked for, it does not turn.
+
 ## Placing
 
 - **UI-60** In the footer, a switch **Place**: **By hand** (default) and

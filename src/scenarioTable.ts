@@ -187,7 +187,7 @@ export function renderScenarioTables(opts: {
     generateId: () => string;
     /** a steps list of whole flows (one table per flow, with Req) instead of the tables of scenarios */
     stepsList?: boolean;
-}): { frameId: string; elements: DrawdyElementSchema[]; width: number; height: number } {
+}): { frameId: string; elements: DrawdyElementSchema[]; width: number; height: number; cut: boolean } {
     const { scenarios, name, origin, generateId } = opts;
     const COLS = opts.stepsList ? LIST_COLS : TEST_COLS;
     const [ox, oy] = origin;
@@ -220,7 +220,8 @@ export function renderScenarioTables(opts: {
         inner += TOOLBAR_H + (12 + LINE + 1) + tallest;
     }
     const compW = tableW + 24;
-    const compH = Math.min(MAX_H, Math.round(inner * 1.03) + 24);
+    const wantH = Math.round(inner * 1.03) + 24;
+    const compH = Math.min(MAX_H, wantH);
     const component = (x: number, y: number, id: string, parent?: string): DrawdyElementSchema =>
         ({
             type: "component",
@@ -242,7 +243,7 @@ export function renderScenarioTables(opts: {
     // A table (Test steps and the steps list) is the iframe alone: a frame around it would own the
     // elements inside it, and its embedded page would then not take clicks (see specs OUT-30, OUT-67).
     const id = generateId();
-    return { frameId: id, elements: [component(ox, oy, id)], width: compW, height: compH };
+    return { frameId: id, elements: [component(ox, oy, id)], width: compW, height: compH, cut: wantH > MAX_H };
 }
 
 export function renderScenarioTable(opts: {

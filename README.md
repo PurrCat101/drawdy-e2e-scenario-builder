@@ -83,6 +83,7 @@ taken from the starter template; [the syntax](docs/syntax.md) has the whole of i
 - [Writing a flow that tests well](docs/writing-good-flows.md): test data, outcomes, loops.
 - [How scenarios are counted and picked](docs/modes.md): All, Pair and Each, what each one
   guarantees, the math, the flow check, scenario IDs.
+- [Limits](docs/limits.md): every limit, what it cuts, and why Copy walks further than the board.
 - [Decision table](docs/decision-table.md): the interactive page and the table of boxes,
   and tracing a column back to its scenario.
 - [Contributing](CONTRIBUTING.md): the specs, the tests and the check by hand before a

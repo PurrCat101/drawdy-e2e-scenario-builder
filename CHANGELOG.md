@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.9.0
+
+### Read this before upgrading
+
+- **Copy walks further than the board**: up to 20,000 paths and 10 s of search, for a flow
+  it works out itself. For a big flow Copy to clipboard and Copy decision table can
+  therefore give a different (usually smaller, in Pair and Each) set than the board
+  drew from the same text. A scenario frame or scenario note selected on the board is
+  copied as drawn, so that copy still matches the board (CALC-96).
+
+### Added
+
+- **Every limit says so.** A status that was cut by a limit now ends with
+  `Reached the limit of N paths: ...` (or the walked paths, the search time, the table
+  height), with the number of that run; the flow check no longer says "1,000" when the
+  limit was another. The limits are one list in `src/core/limits.ts` (CALC-95, OUT-73).
+- **The panel shows it is working.** A pressed button turns the status with a ring and
+  turns every action button off at once; the ring and "Working..." come only when the
+  answer takes more than 1.5 seconds, so a quick answer never flashes. The live counts
+  follow the same 1.5 s (UI-70).
+- **Copy works in a worker.** The 20,000-path walk of Copy to clipboard and Copy decision
+  table runs in a worker of the extension's own, so it no longer stalls the driver that every
+  extension of the page shares. Without a worker the same work runs in the driver
+  (DRV-81). Not yet tried on a real Drawdy.
+
+- **A drawing of too many elements is refused** before anything is placed (more than
+  1,500 elements in one press): the status gives the number and the way out, and no outline
+  is held (OUT-74). The number is a guess to set from a real board.
+
+### Changed
+
+- Remembered answers are kept per path limit (CALC-96).
+
 ## 0.8.0
 
 The panel is easier to use without learning it first, and the decision table has an

@@ -162,6 +162,11 @@ Code: `src/placement.ts`.
   (UI-34). For each selected scenario note it draws the flow of that scenario
   next to its frame, as Flow does (DRV-23), and nothing under it: no Test steps table. The
   status is "Done". A scenario that cannot be read is said as with Flow (DRV-27).
+- **DRV-81** Copy to clipboard works out a flow's paths (CALC-96) in a worker the extension
+  starts itself, from a script built from the pure core, so a long walk never stalls the
+  driver. Without a worker, or when it breaks, the same work runs in the driver with the same
+  answer; a worker silent for 60 seconds is ended and the press is answered with that.
+  Frames and notes already on the board are copied as drawn, in the driver.
 - **DRV-61** Steps list: draws every step and every choice of the whole flow as one table
   (OUT-67), below the selection or in view, from the first of these that applies, as for
   the Decision table button (DRV-57): a selected scenario frame, selected scenario notes

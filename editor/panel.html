@@ -85,6 +85,16 @@
   /* up to three lines; a longer message scrolls, and the tooltip has it all */
   .status { max-height: 51px; overflow: auto; overflow-wrap: anywhere; font-size: 12px; color: var(--mut); margin-top: 4px; }
   .status.bad { color: var(--bad); }
+  /* UI-70: something is being worked out: a turning ring before the words */
+  .status.busy::before, .counts.counting::after, #mode.counting::after {
+    content: ''; display: inline-block; width: 10px; height: 10px; box-sizing: border-box;
+    border: 2px solid var(--mut); border-top-color: transparent; border-radius: 50%;
+    animation: ddspin .8s linear infinite; vertical-align: -1px;
+  }
+  .status.busy::before { margin-right: 6px; }
+  .counts.counting::after, #mode.counting::after { margin-left: 6px; }
+  @keyframes ddspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .status.busy::before, .counts.counting::after, #mode.counting::after { animation: none; } }
   .status:empty { margin-top: 0; }
   /* the place switch in the footer */
   #place { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--soft); padding: 3px; gap: 3px; }
@@ -194,11 +204,37 @@
   var place = 'hand';
 
   function send(m) { api.postMessage(m); }
-  function setStatus(text, bad) {
+  function setStatus(text, bad, busyNow) {
     var s = $('status');
     s.textContent = text || '';
     s.title = text || '';
-    s.className = 'status' + (bad ? ' bad' : '');
+    s.className = 'status' + (bad ? ' bad' : '') + (busyNow ? ' busy' : '');
+  }
+  // UI-70: while a button is worked out, every action button is off and the status turns;
+  // the page keeps turning even when the extension is busy, so this needs no message
+  var ACTION_IDS = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
+  // UI-70: a quick answer shows nothing, so the ring never flashes; it comes after this long
+  var SLOW_MS = 1500;
+  var busy = false, busyTimer = null, slowTimer = null, lastOk = null;
+  function setBusy(on) {
+    busy = on;
+    clearTimeout(busyTimer);
+    clearTimeout(slowTimer);
+    if (on) slowTimer = setTimeout(function () { if (busy) setStatus('Working...', false, true); }, SLOW_MS);
+    for (var i = 0; i < ACTION_IDS.length; i++) $(ACTION_IDS[i]).disabled = on || (lastOk ? !lastOk[ACTION_IDS[i]] : false);
+    // nothing comes back in two minutes: do not leave the buttons off
+    if (on) busyTimer = setTimeout(function () { setBusy(false); setStatus('No answer from the extension in 2 minutes; try again', true); }, 120000);
+  }
+  // UI-70: the live counts (the mode buttons) turn when they take more than a moment
+  var countTimer = null;
+  function askPreview() {
+    send({ type: 'preview', text: $('t').value });
+    clearTimeout(countTimer);
+    countTimer = setTimeout(function () { $('mode').classList.toggle('counting', true); }, SLOW_MS);
+  }
+  function countsDone() {
+    clearTimeout(countTimer);
+    $('mode').classList.toggle('counting', false);
   }
   var lastCounts = null;
   var MODE_NAME = { all: 'All', pair: 'Pair', min: 'Each' };
@@ -341,9 +377,10 @@
     // no button changes its name: the two scenario buttons take the place of Flow + Scenarios
     $('board').hidden = k === 'scenarios';
     $('scrow').hidden = k !== 'scenarios';
+    lastOk = ok;
     all.forEach(function (id) {
       var b = $(id);
-      b.disabled = !ok[id];
+      b.disabled = busy || !ok[id];
       if (!b.getAttribute('data-title')) b.setAttribute('data-title', b.title);
       b.title = ok[id] ? b.getAttribute('data-title') : whyOff(id, k) + '\n(' + b.getAttribute('data-title') + ')';
     });
@@ -388,14 +425,14 @@
   function preview() {
     clearTimeout(timer);
     var wait = Math.min(2000, Math.max(250, lastMs * 1.5));
-    timer = setTimeout(function () { send({ type: 'preview', text: $('t').value }); }, wait);
+    timer = setTimeout(askPreview, wait);
   }
   $('t').addEventListener('input', preview);
   $('pull').onclick = function () { send({ type: 'pull' }); };
 
   ['board', 'flow', 'scenarios', 'flowcards', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'].forEach(function (id) {
     $(id).onclick = function () {
-      setStatus('Working...');
+      setBusy(true);
       // the driver draws a scenario note's flow with "flow", and without its test steps with "flowonly"
       var action = id === 'scflow' ? 'flow' : id === 'sconly' ? 'flowonly' : id;
       send({ type: 'action', action: action, text: $('t').value, mode: mode, place: place });
@@ -432,6 +469,7 @@
       $('t').value = m.text;
       preview();
     } else if (m.type === 'counts') {
+      countsDone();
       var modes = $('mode');
       var of = { note: 'the selected flow note', notes: 'the selected flow notes, added up', frame: 'the flow of the selected frame or table' };
       modes.title = 'Counts of ' + (of[m.from] || 'the text in the text box');
@@ -451,14 +489,16 @@
       $('mode').title = 'Counting when you stop typing';
     } else if (m.type === 'recount') {
       // the flow note was unselected: show the paste box's counts again
-      send({ type: 'preview', text: $('t').value });
+      askPreview();
     } else if (m.type === 'placing') {
       holding = !!m.on;
     } else if (m.type === 'status') {
+      setBusy(false);
       setStatus(m.text, m.bad);
     } else if (m.type === 'clip') {
+      setBusy(false);
       var ta = $('clip'), ok = false;
-      var done = 'Copied ' + m.scenarios + ' ' + (m.what || 'scenario(s)') + '. Paste with Ctrl+V' + (m.warning ? '. ' + m.warning : '');
+      var done = 'Copied ' + m.scenarios + ' ' + (m.what || 'scenario(s)') + '. Paste with Ctrl+V' + (m.warning ? '. ' + m.warning : '') + (m.notes && m.notes.length ? ' · ' + m.notes.join(' · ') : '');
       var fail = 'Could not copy (the browser blocked the clipboard)';
       ta.value = m.text;
       ta.focus();
