@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0
+## 0.9.0
 
 ### Read this before upgrading
 
@@ -15,7 +15,7 @@
 - **Every limit says so.** A status that was cut by a limit now ends with
   `Reached the limit of N paths: ...` (or the walked paths, the search time, the table
   height), with the number of that run; the flow check no longer says "1,000" when the
-  limit was another. The limits are one list in `src/core/limits.ts` (CALC-95, OUT-68).
+  limit was another. The limits are one list in `src/core/limits.ts` (CALC-95, OUT-73).
 - **The panel shows it is working.** A pressed button turns the status with a ring and
   turns every action button off at once; the ring and "Working..." come only when the
   answer takes more than 1.5 seconds, so a quick answer never flashes. The live counts
@@ -23,15 +23,118 @@
 - **Copy works in a worker.** The 20,000-path walk of Copy to clipboard and Copy decision
   table runs in a worker of the extension's own, so it no longer stalls the driver that every
   extension of the page shares. Without a worker the same work runs in the driver
-  (DRV-62). Not yet tried on a real Drawdy.
+  (DRV-81). Not yet tried on a real Drawdy.
 
 - **A drawing of too many elements is refused** before anything is placed (more than
   1,500 elements in one press): the status gives the number and the way out, and no outline
-  is held (OUT-69). The number is a guess to set from a real board.
+  is held (OUT-74). The number is a guess to set from a real board.
 
 ### Changed
 
 - Remembered answers are kept per path limit (CALC-96).
+
+## 0.8.0
+
+The panel is easier to use without learning it first, and the decision table has an
+interactive page.
+
+### Read this before upgrading
+
+- **Column heads and names changed.** The decision table's left columns are now `Step`
+  and `Choice` (were `Condition` and `Combination`), and the test steps and copied tables
+  say **Choice** where they said **Condition**. A spreadsheet that looks for the old
+  heads needs the new ones.
+- **"Per scenario" is now "Flow per scenario".** The "Steps list" button keeps its name.
+  The buttons do the same things under their new names. Scripts that read the copied text
+  do not change, since the columns are the same apart from the head.
+- **With scenario notes selected, Flow + Scenarios is replaced** by two buttons, **Scenario
+  flow + steps** and **Scenario flow**. Flow and Flow + Scenarios keep their names.
+- **Boards drawn by earlier versions still work.** Nothing already on a board needs to be
+  drawn again.
+
+### Added
+
+- **Decision table (interactive).** The same scenarios as Decision table, as one page
+  that scrolls, with the step and choice columns and the scenario heads kept in view.
+  - **All, Pair and Each** switch the mode on the page, each with its count, and the page
+    opens on the mode the panel has chosen. A mode over 1000 scenarios is greyed out.
+  - **Happy** and **Negative** show only one kind of scenario; **Clear selected** removes
+    every filter.
+  - **Click a step or a choice** to keep only the scenarios that take it. Filters of
+    different steps combine, so a second choice narrows the first; a loop choice is marked ↻.
+  - It has no limit of 60 scenarios, unlike the boxes of Decision table.
+- A "Start here" line, with the ways to start on top, when there is nothing to use yet.
+- A **Syntax** button, and a line under the mode switch saying what the mode picks.
+- A greyed out button says in its tooltip what to select to use it.
+- Scenario counts for several selected flow notes, a scenario frame, a flow frame and an
+  interactive decision table.
+- The panel follows the selection at once, instead of up to 1.2 s later.
+- The status line wraps long messages, and screen readers announce it.
+- **The README is a start page.** It shows a quick start with a GIF and what the
+  extension can do, and links to `docs/` for the details. The check before a release and
+  the tests are in `CONTRIBUTING.md`.
+
+### Changed
+
+- **Hints are said in the panel.** A selection a button cannot use, or a note that cannot
+  be read, no longer leaves a red note on the board.
+- A selected table's Copy button reads **Copy table**.
+
+### Fixed
+
+- A comment line (`#` or `//`) in the one-line form was read as part of a step, so a
+  note with only comments drew a step named after the comment.
+
+
+## 0.7.0
+
+### Read this before upgrading
+
+- **Pair and Each can pick other scenarios than before.** Both always include the base
+  path (a Happy scenario with the fewest loops, usually the plain way through the flow)
+  and both drop scenarios the others already cover. So their number and IDs can change
+  for the same text: regenerate before you trust an ID from an earlier board (CALC-28,
+  CALC-29, CALC-56).
+- **The decision table has a row for every step**, so it is taller than before.
+- **The panel has a new layout**, and two of its buttons are gone.
+- **What does not change:** All, the syntax, the test steps of a given scenario and
+  what each mode promised before (every choice, loop end and, for Pair, every pair).
+
+### Changed
+
+- **Base path.** A flow with an "add another product" loop could get a Pair set where
+  every scenario went round the loop, so the plain one-product order was never tested.
+  Pair and Each now count the base path as one more item to cover (CALC-28, TERM-16).
+- **Pruning.** After the greedy picks, a scenario is dropped when the other picked
+  scenarios already cover everything it covers (CALC-29). Each could pick a Happy path
+  without loops first and then a looping Happy path that took the same choices too, so
+  it picked more than Pair on a small flow. Both modes are still greedy, not the
+  smallest possible set (CALC-35).
+- **The decision table shows every step.** It used to leave out steps with fewer than
+  two choices, so a table could start at step 5. A step without choices has nothing
+  under Combinations and an X in each scenario that passes it (CALC-90, CALC-92). A
+  flow with nothing to decide is drawn and copied too, with a warning (CALC-94).
+- **The panel fits its window.** The target line and the mode switch (each mode with
+  its count) stay at the top, Place and the status at the bottom. Each table has its
+  **Copy** button beside it, **Write flow** opens the text box over the buttons, and
+  the warnings fold under one line (UI-15).
+
+### Added
+
+- **Copy** for the steps list, without drawing it (DRV-63).
+
+### Removed
+
+- The **Place automatically** and **Cancel** buttons. While a drawing waits for your
+  click, choose **Auto** to place it, or press Esc, on the board or in the panel (UI-61).
+
+### Fixed
+
+- A copy keeps the data of its original, so an edited copy of a scenario note, or one
+  moved into another frame, could give the old scenario. The stored data is now used
+  only while it matches the note (DRV-62); otherwise the note is a flow note, and
+  **Flow** draws only its flow (DRV-55).
+- After copying the test steps the "Copied …" line was cleared at once.
 
 ## 0.6.0
 

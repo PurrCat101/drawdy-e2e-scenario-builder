@@ -1,4 +1,4 @@
-// DRV-62: what runs in the worker. Bundled as text by `npm run gen:worker` into
+// DRV-81: what runs in the worker. Bundled as text by `npm run gen:worker` into
 // src/workerScript.ts (Drawdy builds the extension with esbuild alone, so the bundle is
 // committed, and a test fails while it is behind its sources).
 

@@ -1,4 +1,4 @@
-// CALC-95 CALC-96 OUT-68: every limit is named with its number, and Copy walks further than the board.
+// CALC-95 CALC-96 OUT-73: every limit is named with its number, and Copy walks further than the board.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseFlowText } from "../src/core/syntax.ts";
@@ -72,20 +72,21 @@ test("CALC-96: Copy's analysis walks 20,000 paths: a flow of 3,125 paths is whol
     assert.equal(analyze(flow, FULL_BUDGET_MS, PATH_LIMIT), board);
 });
 
-test("OUT-68: a table past 200,000 units high is cut and says so; a small one is not", () => {
+test("OUT-73: a table past 200,000 units high is cut and says so; a small one is not", () => {
     const flow = parseFlowText(grid(2, 2)).flow;
     const g = analyze(flow).pick("all");
     const items = (n: number) =>
         Array.from({ length: n }, (_, k) => ({ title: "TSS-" + k, flow: scenarioFlow(flow, scenarioPath(g[k % g.length])) }));
     const gen = () => "id" + Math.random();
-    const small = renderScenarioTables({ scenarios: items(3), name: "t", origin: [0, 0], generateId: gen });
+    // a Test steps table shows one scenario at a time, so only a steps list grows with its content
+    const small = renderScenarioTables({ scenarios: items(3), name: "t", origin: [0, 0], generateId: gen, stepsList: true });
     assert.equal(small.cut, false);
-    const huge = renderScenarioTables({ scenarios: items(3000), name: "t", origin: [0, 0], generateId: gen });
+    const huge = renderScenarioTables({ scenarios: items(30000), name: "t", origin: [0, 0], generateId: gen, stepsList: true });
     assert.equal(huge.cut, true);
     assert.match(heightNote(), /^Reached the limit of 200,000 units of table height: .*Copy to clipboard/);
 });
 
-test("OUT-69: a drawing of more elements than the limit is refused with the number, before anything is placed", () => {
+test("OUT-74: a drawing of more elements than the limit is refused with the number, before anything is placed", () => {
     assert.equal(MAX_BOARD_ELEMENTS, 1500);
     assert.equal(tooManyElements(1500), "");
     assert.equal(tooManyElements(10), "");

@@ -1,4 +1,4 @@
-// DRV-62: Copy's walk of up to 20,000 paths runs in a worker of the extension's own, so it
+// DRV-81: Copy's walk of up to 20,000 paths runs in a worker of the extension's own, so it
 // never stalls the driver that every extension of the page shares. Without a worker (the
 // browser has none, or it will not start) the same work runs in the driver, as before.
 

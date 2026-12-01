@@ -73,7 +73,7 @@ check), `src/core/analysis.ts` (remembering results).
 - **CALC-95** No limit is silent. Every limit the tool has is named, with its number, in
   one list (`LIMITS`): the paths listed (1,000), the walked paths (200,000), the search
   time (3 s, 0.3 s, 10 s), the scenarios of one decision table (60), the height of a
-  table (200,000 units) and the elements of one drawing (1,500, OUT-69). When a button's result was cut by one, its status says so in
+  table (200,000 units) and the elements of one drawing (1,500, OUT-74). When a button's result was cut by one, its status says so in
   the words `Reached the limit of N paths: ...` (or the walked paths, the search time,
   the table height), with the number of that run, whatever the mode; a Pair or Each
   result says it picks from the first N paths. The flow check of CALC-64 says the same
@@ -95,25 +95,44 @@ check), `src/core/analysis.ts` (remembering results).
 
 ## Modes
 
+- **CALC-28** The **base path** (TERM-16) is a Happy scenario with the fewest loops
+  (CALC-40) of all Happy scenarios, usually a path that takes no loop at all. Pairwise and
+  Each treat it as one coverage item: a set covers it when it holds at least one Happy
+  scenario with that fewest number of loops. A flow with no Happy scenario has no base
+  path, and the item does not exist. Why: a choice that leaves a loop (`- no more`) is
+  also taken by paths that went round the loop first, so without this item a mode could
+  pick only looping paths and never test the plain way through (SCK flow: Pairwise picked
+  four scenarios that all loop).
+- **CALC-29** After the greedy picks (CALC-33, CALC-34), the picked scenarios are pruned:
+  they are looked at from the last picked to the first, and one is dropped when the
+  others still picked cover every item it covers (its choices, its loop ends, the base
+  path and, for Pairwise, its pairs). So no picked scenario adds nothing, and the mode
+  still covers everything it promises (CALC-36). The order is fixed, so the same flow
+  always gives the same set (CALC-56). Pruning does not apply to All.
 - **CALC-30** Every mode except All picks a subset of All's scenarios; none twice; it
   never invents a scenario.
 - **CALC-31** (removed) EP, the grouping by `variant` choices. Removed in 0.6.0 (CALC-39).
 - **CALC-32** (removed) EP's "stands for N similar" marks. Removed with EP.
-- **CALC-33** Pairwise: greedy set cover over every choice, every loop end and every
-  pair of choices on a path. Each round takes the scenario that covers the most items
-  not yet covered; ties go to the higher priority, then the shorter path.
-- **CALC-34** Each: greedy cover of every choice and loop end, starting with the first
-  Happy scenario, filling from Happy scenarios, then from scenarios with at most one
-  failing choice, then from any.
+- **CALC-33** Pairwise: greedy set cover over every choice, every loop end, every
+  pair of choices on a path and the base path (CALC-28). Each round takes the scenario
+  that covers the most items not yet covered; ties go to the higher priority, then the
+  shorter path. Then the picks are pruned (CALC-29).
+- **CALC-34** Each: greedy cover of every choice, every loop end and the base path
+  (CALC-28), starting with the first Happy scenario in All's order (fewer loops first,
+  CALC-42, so it is a base path), filling from Happy scenarios, then from scenarios with
+  at most one failing choice, then from any. Then the picks are pruned (CALC-29).
 - **CALC-35** Greedy is complete but not minimal: Pairwise and Each may pick more than
-  the smallest possible set. They must never be described as "the fewest".
+  the smallest possible set, even after pruning (CALC-29 drops scenarios that add
+  nothing, it does not search for a smaller set). So in some flows Each can still pick
+  more scenarios than Pairwise, although the smallest Each set is never bigger than the
+  smallest Pairwise set. They must never be described as "the fewest".
 - **CALC-36** Coverage guarantees, against what All has:
 
   | Mode | Always covers |
   | --- | --- |
   | All | every path (while under the limit) |
-  | Pairwise | every choice, every loop end, every pair |
-  | Each | every choice, every loop end |
+  | Pairwise | every choice, every loop end, every pair, the base path |
+  | Each | every choice, every loop end, the base path |
 
 - **CALC-37** Not promised: Each does not cover pairs;
   only All covers the rounds in between (for `max 3`: 1 and 2 rounds) and every
@@ -147,13 +166,15 @@ check), `src/core/analysis.ts` (remembering results).
   can move when the flow gains or loses a scenario (CALC-56).
 - **CALC-54** Any `TSS-`/`TSN-` number is read back (older boards used `TSS-001` or, in
   0.2.0, five digits such as `TSS-04821`).
-- **CALC-55** The numbers are given after the list is sorted (CALC-42), one count per
-  prefix: the first Happy scenario of the list is `TSS-001`, the next `TSS-002`, and
-  the first Negative one is `TSN-001`. So 3 Happy and 2 Negative scenarios are
+- **CALC-55** The numbers are given in the order the scenarios are shown (OUT-22): by
+  priority, P1 first, and within a priority in the order of the list (CALC-42), one count
+  per prefix. So the numbers read up in every table and list, and a P2 negative never takes
+  a number before a P1 one. The first Happy scenario shown is `TSS-001`, the next `TSS-002`,
+  and the first Negative one is `TSN-001`. So 3 Happy and 2 Negative scenarios are
   `TSS-001` to `TSS-003` and `TSN-001`, `TSN-002`.
 - **CALC-56** The same flow always gives the same IDs. When the flow gains or loses a
   scenario, the scenarios sorted after it of the same prefix move by one (or more);
-  the ones before it keep their ID. The README says so.
+  the ones before it keep their ID. `docs/modes.md` says so.
 - **CALC-57** Each mode numbers the scenarios it picks, in its own list (CALC-55): the
   biggest ID of a mode is its count per prefix (5 picked, 3 Happy and 2 Negative: at
   most `TSS-003` and `TSN-002`). The scenario notes, the Test steps tables, the copied
@@ -196,17 +217,19 @@ check), `src/core/analysis.ts` (remembering results).
   least the requested search budget; otherwise it is worked out again.
 - **CALC-82** Cached results are shared: nothing may change them after they are made.
 - **CALC-83** Every mode picks at least one scenario when All has one. A flow without
-  choices has nothing to cover, but still has its one path: Pairwise picks the first
-  Happy scenario (the first scenario if none is Happy), as Each does.
+  choices has no choice to cover, but still has its one path: Pairwise picks the first
+  Happy scenario (the first scenario if none is Happy), as Each does. When that path is
+  Happy it is the base path (CALC-28), so the rule follows from it.
 
 ## Decision table
 
 The decision table (a test design technique) is worked out from the scenarios of a
 mode. Drawing it is OUT-60 and the rules after it.
 
-- **CALC-90** A **condition** of the decision table is a step with two or more
-  choices. Its **values** are its choices, in the order they are written. A step with
-  fewer than two choices is not a condition and is left out.
+- **CALC-90** The rows of a decision table are **every step** of the flow, in order.
+  The **values** of a step are its choices, in the order they are written. A step
+  without choices has one value with an empty label: the step itself. A step with two or
+  more choices is a **decision**.
 - **CALC-91** The columns are the scenarios of the chosen mode, Happy first, then
   Negative, each by priority and then ID (OUT-22). A column is named by the scenario's
   ID (`TSS-001`), the one of CALC-57.
@@ -214,9 +237,11 @@ mode. Drawing it is OUT-60 and the rules after it.
   **Negative**. The ID of each column is drawn under its name (OUT-61), and the notes of
   the Scenarios frame are in the same order (OUT-65).
 - **CALC-92** A value is marked for a scenario when the scenario takes that choice at
-  least once on its path (a loop that takes two choices at one step marks both). A
-  step the scenario never reaches has no mark for it.
+  least once on its path (a loop that takes two choices at one step marks both). The
+  value of a step without choices is marked when the path passes through the step. A
+  step the scenario never reaches has no mark.
 - **CALC-93** (removed) The choices that end Negative scenarios and their expected
   results were part of the decision table; they are in the Test steps table (DRV-24).
-- **CALC-94** A flow with no condition has no decision table: there is nothing to
-  decide between.
+- **CALC-94** A flow with no decision (CALC-90) still has a decision table, so a flow
+  can be looked at as a table before its choices are written. The extension warns that
+  there is nothing to decide (DRV-57, DRV-58).

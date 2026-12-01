@@ -9,8 +9,8 @@ There is no server: nothing leaves the user's browser.
 - **DRV-01** Manifest: id `purrcat101.e2e-scenario-builder`, permissions `dom` (the
   toolbar button and the window) and `scene` (reading the selection and drawing).
   No other permission may be added without a spec change.
-- **DRV-02** On activate: subscribe to the toolbar button, the theme and webview
-  messages; add one toolbar button (this Drawdy version allows one per extension);
+- **DRV-02** On activate: subscribe to the toolbar button, the theme, webview
+  messages and selection changes (DRV-46); add one toolbar button (this Drawdy version allows one per extension);
   reset all per-session state (DRV-42, DRV-43).
 - **DRV-03** The toolbar button opens the panel (`command:webview:create`, which has
   no size option). If it cannot, a note on the board says why and names the
@@ -30,19 +30,19 @@ There is no server: nothing leaves the user's browser.
   | `pull` | | send me the selected `@builder` note's text |
   | `template` | `id`, `place` | drop a starter note |
   | `place` | `how` (`auto` or `cancel`) | what to do with the held block (DRV-73, DRV-74) |
-  | `action` | `action`, `text`, `mode`, `place` (`hand` or `auto`, DRV-70) | a button: `flow`, `scenarios`, `board` (Flow + Scenarios), `table` (Test steps), `stepslist` (Steps list), `decision`, `copy` (Copy to clipboard), `copydecision` (Copy decision table) |
+  | `action` | `action`, `text`, `mode`, `place` (`hand` or `auto`, DRV-70) | a button: `flow`, `scenarios`, `board` (Flow + Scenarios), `table` (Test steps), `stepslist` (Steps list), `decision`, `decisionhtml` (the interactive decision table, DRV-78), `copy` (copy the test steps or a selected table), `copydecision` (copy the decision table), `copysteps` (copy the steps list) |
 
 - **DRV-11** Driver → panel:
 
   | Message | Fields | Meaning |
   | --- | --- | --- |
-  | `counts` | `counts` {all, pair, min} or null, `steps`, `capped` (past the limit, UI-46), `issues`, `ms`, `from` ("note" or absent) | the counts and issues to show |
+  | `counts` | `counts` {all, pair, min} or null, `steps`, `capped` (past the limit, UI-46), `issues`, `ms`, `from` ("note", "notes", "frame", or absent: the paste box) | the counts and issues to show |
   | `counting` | | the selected note is changing; counts will follow |
   | `recount` | | the note was unselected; count your paste box again |
   | `target` | `kind`, `n` | the selection (UI-30) |
   | `fill` | `text` | the selected note's text, for the paste box |
   | `status` | `text`, `bad` | a line for the status bar |
-  | `clip` | `text`, `scenarios` | text to copy to the clipboard |
+  | `clip` | `text`, `scenarios`, `what`?, `warning`? | text to copy to the clipboard; `warning` is said after "Copied …" |
   | `theme` | `css` | new theme variables |
   | `placing` | `on` | a block is held, or no longer (DRV-71, DRV-76) |
 
@@ -60,7 +60,8 @@ There is no server: nothing leaves the user's browser.
   `command:scene:delete-drawdy-preview-elements`, `command:subscription:remove`, and
   the subscriptions `dom:element-clicked`, `dom:theme-changed`, `webview:message`,
   and only while a block is held (DRV-71): `scene:pointer-position`, `scene:click`,
-  `scene:pointer`, `keyboard:control-keys`. None needs a permission beyond DRV-01.
+  `scene:pointer`, `keyboard:control-keys`; and `scene:drawdy-element-selection`
+  (DRV-46). None needs a permission beyond DRV-01.
 
 ## Placing what a button draws
 
@@ -74,16 +75,16 @@ Code: `src/placement.ts`.
   units between them, whatever is on the board. One outline the size of the block, a
   preview element that is never saved on the board and reads "Click to place · Esc to
   cancel", follows the pointer with its top left corner. The status says to click the
-  board, and the panel gets `placing` on. Hint and error notes (DRV-27) are not held.
+  board, and the panel gets `placing` on. Error notes of a drawing that failed are not held.
   A press with nothing to hold (an error, a copy) behaves as in `auto`.
 - **DRV-72** A click on the board draws the block with its top left corner at the
   click, keeping the drawings' places relative to each other: `scene:click`, or a
   pointer down and up that moved at most 5 screen pixels (a longer move is a drag and
   places nothing). One click places the block once. The status is the one the button
   gives in `auto`, or "Could not draw: …".
-- **DRV-73** Esc on the board, or the panel's Cancel (`place` with `how: "cancel"`),
+- **DRV-73** Esc on the board, or Esc in the panel (`place` with `how: "cancel"`, UI-61),
   draws nothing: "Cancelled: nothing was drawn".
-- **DRV-74** The panel's "Place automatically" (`how: "auto"`) draws the block in free
+- **DRV-74** Choosing Auto in the panel while a block is held (`how: "auto"`, UI-61) draws the block in free
   space, from where it was made (OUT-01), without moving the camera. The same happens
   at once when the outline cannot be created.
 - **DRV-75** Pressing any button while a block is held drops that block first.
@@ -92,6 +93,10 @@ Code: `src/placement.ts`.
 
 ## What a button uses
 
+- **DRV-77** Flow per scenario (OUT-68): the cards are worked out first, with the room they
+  need. Then every element is added hidden (opacity 0), in batches, and one update shows them
+  all at once, labelling the arrows with their text in the same update. Nothing is shown
+  piece by piece.
 - **DRV-20** A selection on the board wins over text in the paste box (for Flow,
   Scenarios and Flow + Scenarios when the selection holds something usable: a
   `@builder` note, a scenario note, a flow frame or a scenario frame).
@@ -99,15 +104,14 @@ Code: `src/placement.ts`.
   - paste box text (nothing usable selected) → the flow diagram and the scenario frame
     of the chosen mode, in view;
   - `@builder` notes → for each note, its flow diagram under the note, then its
-    scenario frame; a note that cannot be read gets a red note with the reading
-    problems;
+    scenario frame; a note that cannot be read is named in the status (DRV-27);
   - a flow frame → a new scenario frame from the flow stored on it.
 - **DRV-22** Scenarios: like DRV-21 without the flow diagram (the scenario frame goes
   under the note); a flow frame or a **scenario frame** → a new scenario frame of the
   chosen mode from the flow stored on the frame.
 - **DRV-23** Flow: paste box text or `@builder` notes → the flow diagram only; scenario
   notes → for each, the flow of that scenario next to its frame, and its table
-  under it (Flow only draws the flow without the table, DRV-60).
+  under it (Scenario flow draws the flow without the table, DRV-60).
 - **DRV-24** Test steps: the test step tables of the first of these that applies:
   1. a selected scenario frame → all its scenarios, in the mode it was drawn in;
   2. selected scenario notes → those scenarios (from the flow stored on their frame);
@@ -120,19 +124,30 @@ Code: `src/placement.ts`.
 - **DRV-57** Decision table: draws the decision table (CALC-90 to 94, OUT-60 to 64) of
   the scenarios chosen as for Test steps (DRV-24), below the selection or in view; with
   scenario notes selected, only those scenarios; with several `@builder` notes selected,
-  one table for each. Nothing is drawn, and the status says why, when the flow has no
-  step with two or more choices ("Cannot draw a decision table: ...") or when there are
-  more than 60 scenarios ("Could not draw: ... pick Pair or Each, or press Copy decision
-  table"). On success the
-  status is "Decision table drawn (N scenarios)" and the view flies to the table.
+  one table for each. Nothing is drawn, and the status says why, when there are more
+  than 60 scenarios ("Could not draw: ... pick Pair or Each, press Decision table
+  (interactive), or Copy beside Decision table"). On success the status is "Decision table drawn (N scenarios)" and the view
+  flies to the table. When a flow it was drawn for has no step with two or more choices
+  (CALC-94), the status goes on with ". Warning: no step has two or more choices, so
+  there is nothing to decide"; the status is not marked bad (DRV-29).
+- **DRV-79** (removed) The ID lookup (`ids`, `idflow`, `idtable`) is taken out with the By ID box (UI-49).
+- **DRV-80** (removed) Fit page (`fit`) is taken out (UI-49). An interactive table is resized with the handles on the board.
+- **DRV-78** Decision table (interactive) (`decisionhtml`): draws the page of OUT-70 for
+  the same scenarios, from the same selection and mode as Decision table (DRV-57), below
+  the selection or in view, one page for each `@builder` note selected. It is one iframe
+  component, not boxes, so it has no 60-scenario limit. The page holds All, Pair and Each
+  of the same flow (the counts of each mode, OUT-70), and opens on the chosen mode; a mode
+  with more than 1000 scenarios is not in the page. Nothing else is drawn; the view flies to
+  the page. The status is "Interactive decision table drawn (N scenarios)", and
+  for a flow with nothing to decide it goes on with the warning of DRV-57, as the boxes do.
 - **DRV-58** Copy decision table: sends `clip` with the text of the decision table (OUT-64)
   of the scenarios chosen as for the Decision table button (DRV-57), and draws nothing.
   There is no limit on the number of scenarios (the 60 of DRV-57 is a limit of drawing):
   every scenario is one more column in one long row, so a spreadsheet can freeze the first
   two columns. With several `@builder` notes selected the tables follow each other,
-  separated by an empty line. A flow with no step that decides copies nothing and says
-  "Cannot copy a decision table: ...". A selected table is not a source (UI-31): Copy to
-  clipboard copies it.
+  separated by an empty line. For a flow with no step with two or more choices
+  (CALC-94) the table is copied, and `clip` carries the warning of DRV-57 as `warning`.
+  A selected table is not a source (UI-31): Copy to clipboard copies it.
 - **DRV-59** A column head of a decision table (OUT-66) is a scenario note for every
   button: Flow draws that scenario's flow and its table, Test steps and Copy to clipboard
   give its test steps, Decision table draws a table of just the selected heads, and the
@@ -141,12 +156,13 @@ Code: `src/placement.ts`.
   path, not by its ID, which counts within one mode (CALC-57). A head whose frame does
   not keep its flow (a table drawn by an older version) gives no scenario: Test steps,
   Copy and Decision table say the scenarios no longer know their flow (Test steps and
-  Copy add that the table is to be drawn again), and Flow draws only the red hint (DRV-27).
-- **DRV-60** Flow only: the panel sends `flowonly` when the Flow + Scenarios button reads
-  "Flow only" (UI-34). For each selected scenario note it draws the flow of that scenario
+  Copy add that the table is to be drawn again), and Flow draws nothing and says so (DRV-27).
+  The same holds for a head that was changed, or moved to another table (DRV-62).
+- **DRV-60** Scenario flow: the panel sends `flowonly` from the Scenario flow button
+  (UI-34). For each selected scenario note it draws the flow of that scenario
   next to its frame, as Flow does (DRV-23), and nothing under it: no Test steps table. The
-  status is "Done". A scenario that cannot be read gets the same red hint as with Flow.
-- **DRV-62** Copy to clipboard works out a flow's paths (CALC-96) in a worker the extension
+  status is "Done". A scenario that cannot be read is said as with Flow (DRV-27).
+- **DRV-81** Copy to clipboard works out a flow's paths (CALC-96) in a worker the extension
   starts itself, from a script built from the pure core, so a long walk never stalls the
   driver. Without a worker, or when it breaks, the same work runs in the driver with the same
   answer; a worker silent for 60 seconds is ended and the press is answered with that.
@@ -160,11 +176,17 @@ Code: `src/placement.ts`.
   give a table each, in one frame. On success the status is "Steps list drawn (N steps)".
   A selected table is not a source (UI-31); Copy to clipboard copies a selected steps
   list as it copies any table (DRV-25) and says "Copied N steps".
+- **DRV-63** Copy of the steps list (`copysteps`): sends `clip` with the text of the
+  steps list (OUT-67) of the same source as Steps list (DRV-61), `what` "steps", and
+  draws nothing. After any copy that sends `clip` no `status` follows, so the panel's
+  "Copied" line stays.
 - **DRV-26** A mode written in the text (`@all`, `@pair`, `@min`, one-line form)
   wins over the panel's switch. `@ep` is not a mode any more (SYN-22).
 - **DRV-27** Nothing usable selected and no text: the status says "Write a flow in the
-  box first, or select a sticky note on the board"; when a selection is not usable, a
-  red hint text box explains what to select and describes what is selected.
+  box first, or select a note on the board"; when a selection is not usable, the
+  status says what to select and describes what is selected. When a selected note cannot be
+  read, the status is "Could not read this note as a flow: <problem>" ("N of M notes" when
+  several are selected; the others are drawn). Nothing is added to the board for either.
 - **DRV-28** Only one action runs at a time; a second press while busy answers "Busy,
   please wait".
 - **DRV-29** The status line after an action is marked bad when it starts with "Could
@@ -180,6 +202,13 @@ Code: `src/placement.ts`.
 - **DRV-40** `preview` answers `counts` for the text, worked out with the quick search
   budget (CALC-22). While a flow note's counts are shown (DRV-42), `preview` is
   ignored.
+- **DRV-45** On `target`, the counts follow the selection: one `@builder` note (`from`
+  "note"); several, their counts and steps added up, each message starting with "Note k: "
+  (`from` "notes"); a scenario frame, flow frame or interactive decision table, the flow it
+  keeps (`from` "frame"). DRV-42 and DRV-43 apply to all of these.
+- **DRV-46** The driver subscribes to the board's selection changes and answers each as a
+  `target` message, so the panel follows the selection without waiting for its next poll
+  (UI-30). The poll stays: it catches typing in a selected note.
 - **DRV-41** The live counts include a coverage safety net (each mode checked against
   CALC-36, ERROR lines when one falls short) for flows of at most 300 scenarios.
 - **DRV-42** On `target`, when exactly one `@builder` note is selected: a newly
@@ -207,8 +236,21 @@ the old one.
 - **DRV-54** Table: `meta.e2eScenarioTable` = true, `scenarios` (count), `tsv` (the
   copy text). Tables from earlier versions have `cases` instead of `scenarios`: read
   `scenarios ?? cases ?? 1`.
-- **DRV-55** Without the stored data (copied notes, old boards), a scenario note is
-  read back from its text (OUT-23).
+- **DRV-55** A note in the flow syntax without stored data, or whose data is not used
+  (DRV-62), is a flow note for every button: Flow draws only its flow (DRV-23), with no
+  Test steps table. A scenario note of an older version, not in the flow syntax, is read
+  back from its text as a scenario.
+- **DRV-62** A copied element keeps the stored data of its original, so for every button
+  and for the panel the data of a selected scenario is used only while it is still true.
+  A scenario note in the flow syntax: its frame keeps a flow, and the note's `@title` ID,
+  steps, choices and fields are those of its stored path in that flow (blank lines,
+  comments, indentation and the rest of the title do not count). Otherwise it is a note
+  like any the user typed: no stored data. A column head: its text is its ID, its path
+  exists in its frame's flow and its `flowKey` (OUT-66), when it has one, is that
+  flow's. Otherwise it no longer knows its flow (DRV-59). A note of an older version,
+  not in the flow syntax, cannot be compared and keeps its data. A button used on a
+  whole frame works from the flow stored on the frame, so edits to the notes or boxes
+  inside it do not change what it gives.
 
 ## Code layout
 

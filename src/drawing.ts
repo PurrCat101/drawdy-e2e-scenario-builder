@@ -119,7 +119,7 @@ export async function drawScenarios(flow: Flow, mode: Mode, below: Box): Promise
     const base = { flow, mode, shown, gen, issues, counts, generateId };
     const notes = limitNotes(a, mode);
     const first = renderScenarios({ ...base, origin: [0, 0] }).elements;
-    // OUT-69: said before anything is placed, so the outline never waits for a drawing that will not come
+    // OUT-74: said before anything is placed, so the outline never waits for a drawing that will not come
     const many = tooManyElements(first.length);
     if (many) {
         await note(many, below.x, below.y - 200, "red");

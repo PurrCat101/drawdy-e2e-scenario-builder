@@ -6,7 +6,7 @@ packages).
 ## Test files
 
 - **TEST-01** `test/syntax.test.ts`: the syntax (04), the calculation on fixed flows
-  (03), scenario notes, tables and the copy text (05), the README examples.
+  (03), scenario notes, tables and the copy text (05), the examples of the user docs.
 - **TEST-02** `test/driver.test.ts`: the driver against a fake Drawdy host (an
   in-memory scene) and the panel page against a stub DOM: every button for every kind
   of selection (02, 01), messages, placement, terminology (UI-20, UI-21), caching
@@ -18,6 +18,12 @@ packages).
   a test names exists, and the spec index lists every spec file.
 - **TEST-31** `test/decision.test.ts`: the decision table (CALC-90 to 94, OUT-60 to 64) on fixed flows;
   `test/property.test.ts` checks it on flows made by fast-check.
+- **TEST-14** The user docs are the README (what the extension does, a quick start and a
+  tour of what it can do, each with a link to the details), `docs/*.md` (the details: the
+  panel, the syntax, writing good flows, modes and IDs, the decision table) and
+  `CONTRIBUTING.md` (specs, tests, the check by hand). `test/syntax.test.ts` checks that
+  every link between them points at a file and a heading that exist, that the README links
+  to every page of `docs/`, and that each page links back to the README.
 - **TEST-05** `npm test` lists the test files explicitly (`package.json`): a new test
   file must be added there.
 
@@ -62,6 +68,6 @@ packages).
 
 ## By hand in Drawdy
 
-- **TEST-30** Before a release, the README's manual check (about five minutes): what
+- **TEST-30** Before a release, the manual check in `CONTRIBUTING.md` (about five minutes): what
   the tests cannot see — how things look, what Drawdy itself does, and whether Drawdy
   stays responsive with a big flow (the thread the driver runs on is not documented).

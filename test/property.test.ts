@@ -10,6 +10,7 @@ import { formatFlow, parseFlowText } from "../src/core/syntax.ts";
 import { generate, pick, singles } from "../src/core/scenarios.ts";
 import { analyze, clearCache } from "../src/core/analysis.ts";
 import { buildDecisionTable } from "../src/core/decisionTable.ts";
+import { orderScenarios } from "../src/core/scenarioText.ts";
 
 const RUNS = Number(process.env.PBT_RUNS ?? 300);
 
@@ -143,7 +144,8 @@ test("CALC-50, CALC-55, CALC-56 (property): scenario IDs are unique, run 1, 2, 3
             assert.deepEqual(ids(a.list), ids(b.list));
             assert.equal(new Set(ids(a.list)).size, a.list.length, "IDs must be unique");
             const count = { happy: 0, neg: 0 };
-            for (const s of a.list) {
+            // the IDs run up in the order they are shown (CALC-55, OUT-22)
+            for (const s of orderScenarios(a.list)) {
                 count[s.type]++;
                 const prefix = s.type === "happy" ? "TSS" : "TSN";
                 assert.equal(s.id, `${prefix}-${String(count[s.type]).padStart(3, "0")}`);
@@ -160,7 +162,7 @@ test("CALC-57 (property): every mode numbers the scenarios it picks 1, 2, 3 per 
             for (const mode of ["all", "pair", "min"] as const) {
                 const got = pick(g, mode);
                 const count = { happy: 0, neg: 0 };
-                for (const s of got) {
+                for (const s of orderScenarios(got)) {
                     count[s.type]++;
                     assert.equal(s.id, `${s.type === "happy" ? "TSS" : "TSN"}-${String(count[s.type]).padStart(3, "0")}`, mode);
                 }
@@ -312,6 +314,34 @@ test("CALC-30, CALC-33, CALC-34, CALC-36 (property): each mode keeps every choic
     );
 });
 
+test("CALC-28, CALC-29 (property): Pair and Each hold a base path and no useless scenario", () => {
+    fc.assert(
+        fc.property(small, (flow) => {
+            const g = generate(flow, 1000, 1e9);
+            const happy = g.list.filter((sc) => sc.type === "happy");
+            const fewest = Math.min(...happy.map((sc) => sc.loops));
+            for (const mode of ["pair", "min"] as const) {
+                const sel = pick(g, mode);
+                if (happy.length)
+                    assert.ok(sel.some((sc) => sc.type === "happy" && sc.loops === fewest), mode + ": no base path");
+                const items = (sc: (typeof sel)[number]) => {
+                    const ids = [...new Set(taken(sc).map((v) => v.c!.id))].sort();
+                    const out = [...singles(sc)];
+                    if (mode === "pair") for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) out.push(ids[a] + "&" + ids[b]);
+                    if (sc.type === "happy" && sc.loops === fewest) out.push("base path");
+                    return out;
+                };
+                if (sel.length > 1)
+                    sel.forEach((sc, k) => {
+                        const others = new Set(sel.filter((_, j) => j !== k).flatMap(items));
+                        assert.ok(items(sc).some((x) => !others.has(x)), mode + ": #" + sc.n + " adds nothing");
+                    });
+            }
+        }),
+        { numRuns: RUNS }
+    );
+});
+
 test("CALC-17 (property): a loop with max m is taken at most m times in one scenario", () => {
     fc.assert(
         fc.property(small, (flow) => {
@@ -370,19 +400,18 @@ test("CALC-90 to CALC-92 (property): the decision table has a column for every s
             const firstNeg = dt.columns.findIndex((c) => c.type === "neg");
             assert.ok(firstNeg === -1 || dt.columns.slice(firstNeg).every((c) => c.type === "neg"));
             assert.equal(dt.success, firstNeg === -1 ? dt.columns.length : firstNeg);
-            // CALC-90: the conditions are the steps with two or more choices, in flow order
+            // CALC-90: every step, in flow order, with one value for each choice (or itself)
             assert.deepEqual(
-                dt.conditions.map((c) => c.step),
-                flow.steps.flatMap((s, i) => (s.conds.length >= 2 ? [i] : []))
+                dt.conditions.map((c) => [c.step, c.values.length]),
+                flow.steps.map((s, i) => [i, Math.max(1, s.conds.length)])
             );
             const byId = new Map(list.map((s) => [s.id, s]));
             dt.columns.forEach((col, k) => {
                 const sc = byId.get(col.id)!;
-                const path = sc.path.filter((v) => v.c);
-                // CALC-92: a mark is a choice on the path, and every choice at a condition is marked
+                // CALC-92: a mark is a choice on the path, or a passed step without choices
                 dt.conditions.forEach((cd, ci) =>
                     cd.values.forEach((v, vi) => {
-                        const takes = path.some((p) => p.i === cd.step && p.c!.id === v.id);
+                        const takes = sc.path.some((p) => p.i === cd.step && (v.id === null || p.c?.id === v.id));
                         assert.equal(dt.marks[ci][vi][k], takes, `${col.id} ${v.id}`);
                     })
                 );

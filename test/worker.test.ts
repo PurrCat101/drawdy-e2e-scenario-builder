@@ -10,11 +10,11 @@ import { sourcesHash } from "../scripts/gen-worker.mjs";
 const TEXT = "1. Open\n2. Pick {a | b | c}\n3. Pay {card | cash}\n4. Done";
 const req = (mode: PickRequest["mode"]): PickRequest => ({ flow: parseFlowText(TEXT).flow, mode, budgetMs: 1000, limit: 1000 });
 
-test("DRV-62: the generated worker script matches the sources (run npm run gen:worker)", () => {
+test("DRV-81: the generated worker script matches the sources (run npm run gen:worker)", () => {
     assert.equal(WORKER_SOURCES_HASH, sourcesHash());
 });
 
-test("DRV-62: the worker script answers like the driver does", async () => {
+test("DRV-81: the worker script answers like the driver does", async () => {
     for (const mode of ["all", "pair", "min"] as const) {
         const r = req(mode);
         let reply: any;
@@ -29,7 +29,7 @@ test("DRV-62: the worker script answers like the driver does", async () => {
     }
 });
 
-test("DRV-62: without a worker the same answer is worked out here", async () => {
+test("DRV-81: without a worker the same answer is worked out here", async () => {
     const r = req("pair");
     const none: Connect = () => {
         throw new Error("no worker");
@@ -39,7 +39,7 @@ test("DRV-62: without a worker the same answer is worked out here", async () => 
     assert.deepEqual((await runPick(r, broken)).items, pickJob(r).items);
 });
 
-test("DRV-62: a worker's answer is used and the worker is ended", async () => {
+test("DRV-81: a worker's answer is used and the worker is ended", async () => {
     let closed = 0;
     const fake = pickJob(req("all"));
     const ok: Connect = (rx) => ({ post: () => rx({ ok: true, result: fake }), close: () => void closed++ });
@@ -49,7 +49,7 @@ test("DRV-62: a worker's answer is used and the worker is ended", async () => {
     await assert.rejects(runPick(req("all"), bad), /boom/);
 });
 
-test("DRV-62: a worker that never answers is stopped with a reason", async () => {
+test("DRV-81: a worker that never answers is stopped with a reason", async () => {
     let closed = 0;
     const silent: Connect = () => ({ post() {}, close: () => void closed++ });
     await assert.rejects(runPick(req("all"), silent, 20), /was stopped/);
