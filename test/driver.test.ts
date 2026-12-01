@@ -1233,11 +1233,14 @@ test("UI-60 UI-61: panel: By hand is the default; while a drawing waits Auto pla
         p.sent.length = 0;
         p.els.flow.onclick();
         assert.equal(p.sent.at(-1).place, "hand");
+        p.send({ type: "status", text: "Done" });
         p.els["place-auto"].onclick();
         p.els.flow.onclick();
         assert.equal(p.sent.at(-1).place, "auto");
+        p.send({ type: "status", text: "Done" });
         p.els["tpl-shop"].onclick();
         assert.equal(p.sent.at(-1).place, "auto");
+        p.send({ type: "status", text: "Done" });
         // nothing waits: neither the switch nor Esc sends anything about it
         const placed = () => p.sent.filter((m) => m.type === "place");
         p.els["place-auto"].onclick();
@@ -1856,11 +1859,12 @@ test("UI-70: panel: a pressed button turns the status and turns every action but
         (globalThis as any).setTimeout = (f: () => void, ms: number) => timers.push([f, ms]);
         (globalThis as any).document.getElementById("status");
         p.els.table.onclick();
-        assert.ok(ids.every((id) => p.els[id].disabled === true), "all off at once");
+        assert.ok(ids.every((id) => p.els[id].disabled === false), "a quick answer turns nothing off");
         assert.notEqual(p.els.status.className, "status busy", "a quick answer shows no ring");
-        const slow = timers.find(([, ms]) => ms === 1500)!;
-        assert.ok(slow, "the ring waits 1.5 s");
+        const slow = timers.find(([, ms]) => ms === 300)!;
+        assert.ok(slow, "the ring waits 0.3 s");
         slow[0]();
+        assert.ok(ids.every((id) => p.els[id].disabled === true), "all off once it is slow");
         assert.equal(p.els.status.className, "status busy", "the status turns");
         assert.equal(p.els.status.textContent, "Working...");
         // a selection change while working does not turn them on
@@ -1872,8 +1876,10 @@ test("UI-70: panel: a pressed button turns the status and turns every action but
         assert.match(p.els.status.textContent, /Reached the limit of 1,000 paths/);
         assert.ok(ids.every((id) => p.els[id].disabled === false), "on again");
         // a copy ends with the clip message instead
+        const sentBefore = p.sent.length;
         p.els.copy.onclick();
-        assert.ok(p.els.copy.disabled);
+        p.els.copy.onclick();
+        assert.equal(p.sent.length, sentBefore + 1, "a second press while waiting is ignored");
         p.send({ type: "clip", text: "a\tb", scenarios: 2, notes: ["Reached the limit of 20,000 paths: All lists the first 20,000"] });
         assert.ok(ids.every((id) => p.els[id].disabled === false));
         assert.match(p.els.status.textContent, /^Copied 2 scenario\(s\)\. Paste with Ctrl\+V · Reached the limit of 20,000 paths/);
@@ -1892,8 +1898,8 @@ test("UI-70: panel: the live counts turn when asking takes a moment, and stop wh
         p.send({ type: "recount" });
         assert.equal(p.sent.at(-1).type, "preview");
         assert.ok(!toggles.includes(true), "no ring yet");
-        timers.find(([, ms]) => ms === 1500)![0]();
-        assert.equal(toggles.at(-1), true, "turning after 1.5 s");
+        timers.find(([, ms]) => ms === 300)![0]();
+        assert.equal(toggles.at(-1), true, "turning after 0.3 s");
         p.send({ type: "counts", counts: null, steps: 0, issues: [] });
         assert.equal(toggles.at(-1), false, "no longer turning");
     } finally {

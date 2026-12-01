@@ -87,8 +87,8 @@
   .status.bad { color: var(--bad); }
   /* UI-70: something is being worked out: a turning ring before the words */
   .status.busy::before, .counts.counting::after, #mode.counting::after {
-    content: ''; display: inline-block; width: 10px; height: 10px; box-sizing: border-box;
-    border: 2px solid var(--mut); border-top-color: transparent; border-radius: 50%;
+    content: ''; display: inline-block; width: 12px; height: 12px; box-sizing: border-box;
+    border: 2px solid color-mix(in oklab, var(--lime) 70%, var(--ink)); border-top-color: transparent; border-radius: 50%;
     animation: ddspin .8s linear infinite; vertical-align: -1px;
   }
   .status.busy::before { margin-right: 6px; }
@@ -214,16 +214,20 @@
   // the page keeps turning even when the extension is busy, so this needs no message
   var ACTION_IDS = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
   // UI-70: a quick answer shows nothing, so the ring never flashes; it comes after this long
-  var SLOW_MS = 1500;
+  var SLOW_MS = 300;
   var busy = false, busyTimer = null, slowTimer = null, lastOk = null;
   function setBusy(on) {
     busy = on;
     clearTimeout(busyTimer);
     clearTimeout(slowTimer);
-    if (on) slowTimer = setTimeout(function () { if (busy) setStatus('Working...', false, true); }, SLOW_MS);
-    for (var i = 0; i < ACTION_IDS.length; i++) $(ACTION_IDS[i]).disabled = on || (lastOk ? !lastOk[ACTION_IDS[i]] : false);
+    // a quick answer changes nothing on screen: the buttons go off and the ring comes only after SLOW_MS
+    if (on) slowTimer = setTimeout(function () { if (busy) { paintButtons(true); setStatus('Working...', false, true); } }, SLOW_MS);
+    else paintButtons(false);
     // nothing comes back in two minutes: do not leave the buttons off
     if (on) busyTimer = setTimeout(function () { setBusy(false); setStatus('No answer from the extension in 2 minutes; try again', true); }, 120000);
+  }
+  function paintButtons(off) {
+    for (var i = 0; i < ACTION_IDS.length; i++) $(ACTION_IDS[i]).disabled = off || (lastOk ? !lastOk[ACTION_IDS[i]] : false);
   }
   // UI-70: the live counts (the mode buttons) turn when they take more than a moment
   var countTimer = null;
@@ -432,6 +436,8 @@
 
   ['board', 'flow', 'scenarios', 'flowcards', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'].forEach(function (id) {
     $(id).onclick = function () {
+      // a press during the short wait is ignored, though the buttons are still on
+      if (busy) return;
       setBusy(true);
       // the driver draws a scenario note's flow with "flow", and without its test steps with "flowonly"
       var action = id === 'scflow' ? 'flow' : id === 'sconly' ? 'flowonly' : id;
