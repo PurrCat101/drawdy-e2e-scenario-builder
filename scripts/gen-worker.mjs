@@ -24,7 +24,7 @@ export function sourcesHash() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    execFileSync("npx", ["vite", "build", "--config", "vite.worker.config.ts", "--logLevel", "error"], { cwd: root, stdio: "inherit" });
+    execFileSync("npx", ["vite", "build", "--config", "vite.worker.config.ts", "--logLevel", "error"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" }); // npx is npx.cmd on Windows
     const script = readFileSync(join(root, "dist-worker/worker.js"), "utf8");
     writeFileSync(
         join(root, "src/workerScript.ts"),
