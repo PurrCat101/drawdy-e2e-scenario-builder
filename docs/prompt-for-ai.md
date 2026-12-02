@@ -63,8 +63,8 @@ Rules, all of them:
 - `expect:` holds a value to assert: a number, a status, a code or an exact text. Never "works", "is correct", "succeeds" or "displays properly".
 - `setup:` only for what the earlier steps of the scenario did not already put in place. The path itself is the setup of its later rows.
 - Failures: a choice that stops the flow is `-> end`. A failing choice after which the flow goes on is `[negative]`.
-- Loops (an "add another item" question): `-> loop to step N [distinct]` on the "yes" choice, and a normal choice for "no".
-- Rules that depend on an earlier choice (members only, guests only) use `sets:` and `needs:`. Without them the extension offers a combination that cannot happen.
+- Loops (an "add another item" question): `-> loop to step N [distinct]` on the "yes" choice, and a normal choice for "no". Use `max` for the number of extra rounds the requirement allows (up to 3 items is `max 2`). Every round repeats all the steps from N, so a loop multiplies the paths: use at most one loop in a flow and keep the steps inside it few.
+- Rules that depend on an earlier choice (members only, guests only) use `sets:` and `needs:`. Without them the extension offers a combination that cannot happen. A tag stays on the path until the end of the flow, so use a tag for who the user is or a decision taken once (member, guest, cash, promptpay), never for something that changes in every round of a loop.
 - Priorities: P1 for the main path and the failures that matter most, P2 for the rest, P3 for rare ones.
 - Take requirement ids from the requirement. If it has none, leave `req:` out. Do not invent them.
 - Do not invent facts the requirement does not state (limits, prices, error codes). If something is missing, write the most usual value and list it in a `# ASSUMPTION:` comment line at the top, under `@title`.
@@ -78,6 +78,7 @@ Rules, all of them:
 5. Every `needs:` uses a tag that some choice sets with `sets:`, written the same.
 6. No `variant` and no `@ep`. No brackets holding `sets` or `needs`.
 7. At least one `-> end` choice and one `[negative]` or failing choice exists where the requirement has a failure.
+8. Count the paths: multiply the number of choices of each step that continue the flow (a loop counts as its rounds). If the product is above 300, cut choices or move boundary values into `-> end` choices.
 
 # Here is a complete flow that follows all of this
 
