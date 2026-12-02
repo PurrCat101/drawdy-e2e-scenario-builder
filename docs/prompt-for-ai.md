@@ -48,15 +48,16 @@ Rules, all of them:
 - A step is `<number>. <name>`. A choice is `- <label>`. Nothing else starts a line, except `setup:` `data:` `expect:` `req:` `sets:` `needs:`, a comment line starting with `#`, or a continuation of the line above.
 - Fields (`setup:` `data:` `expect:` `req:`) written before a step's first choice belong to the step. Fields written after a choice belong to that choice. Put each field on its own line.
 - After the label of a choice, at most one of: `-> end` (the flow stops here, a negative scenario), `-> loop` (repeat this step), `-> loop to step N` (go back to step N), `-> next` (continue). `-> loop` can take `max N` (default 1, at most 9): `-> loop to step 2 max 2`.
-- In square brackets at the end of a choice: `P1` `P2` or `P3` (priority; no P means P2), `negative` (a failing choice, but the flow goes on), `distinct` (only on a loop: each round offers only choices not taken yet).
+- In ONE pair of square brackets at the end of a choice, separated by commas: `P1` `P2` or `P3` (priority; no P means P2), `negative` (a failing choice, but the flow goes on), `distinct` (only on a loop: each round offers only choices not taken yet). Write `- Wrong OTP -> end [P1, negative]`, never `[P1] [negative]`: a second pair of brackets is not read, and the whole ending becomes part of the label, so the choice does not end the flow.
 - `sets:` and `needs:` are lines of their own under the choice, one line each, not in the brackets. Tags are single words. `needs: user` means only paths that took a choice with `sets: user` can take it. `needs: !user` means paths that did not.
-- Indentation is optional. Any language can be used for the labels and the fields; the keywords stay in English.
+- Indentation is optional. Write the labels and the fields in the language of the requirement (a Thai requirement gets Thai labels and Thai expected results); the keywords stay in English.
 - Do not use `variant`, `@ep` or any other keyword. Do not write `When`, `And`, `Feature` or `Scenario`: this is not Gherkin.
 - `given:` and `then:` mean the same as `setup:` and `expect:`; write `setup:` and `expect:`.
 
 # How to write each part
 
 - Steps: the user's journey in order, 5 to 12 steps. One step is one decision point or one thing to check, not one click.
+- Keep the number of paths small. Every choice that does not end the flow multiplies the paths: 6 steps of 4 such choices each is 4,096 scenarios. Choices that end the flow (`-> end`) add one scenario each, so put failures and boundary values (too short, too long, over the limit) there. Give a step more than 3 choices that continue only when they really lead to different results; put a list of boundary values in one step, not in every step.
 - Choices: only the ones that change what the system does or what is checked. Every step with real alternatives gets 2 to 5 choices. A step with no alternative has no choices and only an `expect:`.
 - `data:` holds real values a tester can type: `username user_001, password Passw0rd!`, not "a valid user".
 - `expect:` holds a value to assert: a number, a status, a code or an exact text. Never "works", "is correct", "succeeds" or "displays properly".
@@ -72,7 +73,7 @@ Rules, all of them:
 
 1. The first line is `@builder` and the answer is one code block with nothing outside it.
 2. Every step is `<number>. <name>` with the numbers in order; every `loop to step N` points at a step that exists.
-3. Every line under a step is a choice (`- `), a field, a comment or a continuation. No scenario, no table, no Gherkin.
+3. Every line under a step is a choice (`- `), a field, a comment or a continuation. No scenario, no table, no Gherkin. Every choice has at most one `->` part and at most ONE pair of square brackets, written `[P1, negative]`.
 4. Every `expect:` contains a value that can be asserted, and is true for ALL the choices of its step (otherwise it is on the choices).
 5. Every `needs:` uses a tag that some choice sets with `sets:`, written the same.
 6. No `variant` and no `@ep`. No brackets holding `sets` or `needs`.
