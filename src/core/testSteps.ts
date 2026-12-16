@@ -1,3 +1,4 @@
+import { toTsv } from "./tsv";
 // The test steps of a scenario as rows and as text for a spreadsheet: for every step it
 // passes, the choice taken, its setup, test data and expected result. No drawing here.
 
@@ -58,13 +59,12 @@ export type ScenarioItem = { title: string; flow: Flow };
 
 /** The scenarios as text for a spreadsheet: tab-separated, a Scenario column first, one header row. */
 export function scenariosToTsv(scenarios: ScenarioItem[]): string {
-    const q = (v: string) => (/[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
     const rows: string[][] = [["Scenario", ...STEP_COLUMNS.map((c) => c.title)]];
     for (const cs of scenarios) {
         const id = cs.title.split("   ")[0];
         for (const r of scenarioRows(cs.flow)) rows.push([id, ...STEP_COLUMNS.map((c) => r[c.key] ?? "")]);
     }
-    return rows.map((r) => r.map(q).join("\t")).join("\n");
+    return toTsv(rows);
 }
 
 /** The columns of the steps list of a whole flow: those of a test steps table, then Req. */
@@ -78,8 +78,7 @@ export const flowStepRows = (flow: Flow): Row[] => scenarioRows(flow);
 
 /** The steps list of a flow as text for a spreadsheet: tab-separated, one header row. */
 export function flowStepsToTsv(flow: Flow): string {
-    const q = (v: string) => (/[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
     const rows: string[][] = [STEPS_LIST_COLUMNS.map((c) => c.title)];
     for (const r of flowStepRows(flow)) rows.push(STEPS_LIST_COLUMNS.map((c) => r[c.key] ?? ""));
-    return rows.map((r) => r.map(q).join("\t")).join("\n");
+    return toTsv(rows);
 }

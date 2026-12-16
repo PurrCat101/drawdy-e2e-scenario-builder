@@ -1,3 +1,4 @@
+import { toTsv } from "./tsv";
 // The decision table of a flow: every step with its choices as rows, the scenarios of
 // a mode as columns. Pure logic; drawing it is decisionBoard.ts.
 
@@ -69,7 +70,6 @@ export function buildDecisionTable(flow: Flow, scenarios: Scenario[]): DecisionT
     };
 }
 
-const q =(v: string) => (/[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
 
 /**
  * The table as tab-separated text, for a spreadsheet: the scenario IDs as the column
@@ -88,5 +88,5 @@ export function decisionToTsv(t: DecisionTable): string {
             ])
         )
     );
-    return rows.map((r) => r.map(q).join("\t")).join("\n");
+    return toTsv(rows);
 }

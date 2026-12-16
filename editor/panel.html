@@ -106,6 +106,11 @@
   details code, .view code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
   .view p { margin: 4px 0; }
   summary { cursor: pointer; }
+  #tools { margin: 6px 0; font-size: 12px; line-height: 1.5; }
+  #tools summary { cursor: pointer; font-weight: 600; }
+  #tools button, #linked button { margin-top: 5px; }
+  #validation { white-space: pre-wrap; max-height: 105px; overflow: auto; }
+  #linked { font-size: 12px; padding: 8px; background: var(--soft); border-radius: 8px; }
 </style>
 <style id="dd-theme">/*__DRAWDY_STYLING__*/</style>
 </head>
@@ -123,6 +128,15 @@
   <main id="main">
     <div class="issues" id="issues"></div>
     <div class="start" id="start" hidden>Start here: press <b>Template</b> for a sample note, edit it, select it and press <b>Flow + Scenarios</b>. Or select your own note that starts with <b>@builder</b>.</div>
+    <div id="linked" hidden>
+      <div id="sourceState"></div>
+      <button id="regen">Regenerate</button>
+      <div id="review" hidden>
+        <div id="diff"></div>
+        Replaces this frame and resets layout and styling. Other frames stay unchanged.
+        <div class="row"><button id="replaceFrame">Replace frame</button><button id="dismiss">Cancel</button></div>
+      </div>
+    </div>
     <div class="grp">Draw</div>
     <div class="acts row3">
       <button id="board" class="primary-btn" title="Draw the flow, then the scenario notes">Flow + Scenarios</button>
@@ -150,6 +164,12 @@
         <button id="copysteps" class="cp" aria-label="Copy steps list" title="Copy the steps list as tab-separated text, without drawing it">Copy</button>
       </div>
     </div>
+    <details id="tools">
+      <summary>Coverage &amp; validation</summary>
+      <div id="coverage"></div>
+      <div id="validation"></div>
+      <button id="gherkin" title="Copy test steps as a Gherkin feature">Copy Gherkin</button>
+    </details>
     <div class="more">
       <button id="write" title="Write or paste a flow here instead of on the board"><span>Write flow</span></button>
       <button id="tpl-shop" title="Drops a note with an online-shop checkout on the board. Edit it there, select it, press Flow + Scenarios."><span>Template</span></button>
@@ -161,6 +181,10 @@
     <div class="row">
       <button id="back" class="ghost">&larr; Back</button>
       <button id="pull" class="ghost">Pull from selected note</button>
+    </div>
+    <div class="row" id="templates">
+      <button id="saveTemplate">Save template</button>
+      <button id="loadTemplate">Load template</button>
     </div>
     <textarea id="t" spellcheck="false" placeholder="@builder
 1. Login
@@ -190,6 +214,7 @@
         <button id="place-auto" title="Put the result in free space and fly to it">Auto</button>
       </span>
     </div>
+    <button id="cancelCopy" hidden>Cancel copy</button>
     <div class="status" id="status" role="status" aria-live="polite"></div>
   </footer>
   <textarea id="clip" readonly tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;min-height:0;opacity:0"></textarea>
@@ -212,12 +237,13 @@
   }
   // UI-70: while a button is worked out, every action button is off and the status turns;
   // the page keeps turning even when the extension is busy, so this needs no message
-  var ACTION_IDS = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
+  var ACTION_IDS = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps', 'gherkin'];
   // UI-70: a quick answer shows nothing, so the ring never flashes; it comes after this long
   var SLOW_MS = 300;
   var busy = false, busyTimer = null, slowTimer = null, lastOk = null;
   function setBusy(on) {
     busy = on;
+    if (!on) $('cancelCopy').hidden = true;
     clearTimeout(busyTimer);
     clearTimeout(slowTimer);
     // a quick answer changes nothing on screen: the buttons go off and the ring comes only after SLOW_MS
@@ -331,6 +357,7 @@
     });
     $('modehint').textContent = MODE_HINT[mode];
   }
+  var coverage, frameId, token, saved = '';
   function updateTarget() {
     var el = $('target'), tb = $('table'), dc = $('decision');
     var k = target.kind, n = target.n, line, full, tail = '';
@@ -367,7 +394,7 @@
     if (!tail && countsShown()) tail = ' · ' + sc(lastCounts[mode]);
     var sel = k !== 'none';
     // which buttons make sense for what is selected; the others are greyed out
-    var all = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
+    var all = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps', 'gherkin'];
     var ok = {};
     var have = hasText();
     all.forEach(function (id) { ok[id] = k !== 'none' || have; });
@@ -403,6 +430,8 @@
     $('copy').classList.toggle('scoped', scoped || k === 'table');
     showModes();
     showIssues();
+    $('coverage').textContent = coverage && coverage[mode] || (lastCounts ? 'See the scenario frame for coverage.' : 'Select or write a flow.');
+    $('validation').textContent = issues.join('\n') || (lastCounts ? 'No preview warnings' : '');
   }
   setInterval(function () { send({ type: 'target' }); }, 1200);
   $('t').addEventListener('input', function () { updateTarget(); });
@@ -418,6 +447,7 @@
     $('main').hidden = on;
     $('t').hidden = !!help;
     $('pull').hidden = !!help;
+    $('templates').hidden = !!help;
     $('syntax').open = !!help;
   }
   $('write').onclick = function () { showWrite(true); $('t').focus(); };
@@ -434,7 +464,7 @@
   $('t').addEventListener('input', preview);
   $('pull').onclick = function () { send({ type: 'pull' }); };
 
-  ['board', 'flow', 'scenarios', 'flowcards', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'].forEach(function (id) {
+  ['board', 'flow', 'scenarios', 'flowcards', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps', 'gherkin'].forEach(function (id) {
     $(id).onclick = function () {
       // a press during the short wait is ignored, though the buttons are still on
       if (busy) return;
@@ -468,13 +498,50 @@
     if (e.key === 'Escape' && holding) send({ type: 'place', how: 'cancel' });
   };
 
+  $('saveTemplate').onclick = function () {
+    if (!$('t').value.trim()) return setStatus('Write a flow first', true);
+    saved = $('t').value;
+    try { localStorage.setItem('e2e.customTemplate', saved); setStatus('Template saved locally'); }
+    catch (e) { setStatus('Template saved for this session'); }
+  };
+  $('loadTemplate').onclick = function () {
+    try { saved = saved || localStorage.getItem('e2e.customTemplate'); } catch (e) {}
+    if (!saved) return setStatus('Save a template first', true);
+    if ($('t').value.trim() && $('t').value !== saved) return setStatus('Clear the editor before loading', true);
+    $('t').value = saved;
+    preview();
+  };
+  $('cancelCopy').onclick = function () { send({type:'cancelCopy'}); };
+  function regenerate(confirmToken) {
+    if (busy) return;
+    setBusy(true);
+    $('review').hidden = true;
+    send({type:'action', action:'regenerate', token:confirmToken});
+  }
+  $('regen').onclick = function () { regenerate(); };
+  $('dismiss').onclick = function () { $('review').hidden = true; };
+  $('replaceFrame').onclick = function () { regenerate(token); };
   api.onMessage(function (m) {
     if (!m) return;
-    if (m.type === 'fill') {
+    if (m.type === 'review') {
+      setBusy(false);
+      token = m.token;
+      $('review').hidden = false;
+      $('diff').textContent = m.text;
+      setStatus('Review changes before replacing');
+    } else if (m.type === 'progress') {
+      if (busy) {
+        clearTimeout(slowTimer);
+        paintButtons(true);
+        $('cancelCopy').hidden = !m.cancel;
+        setStatus(m.text, false, true);
+      }
+    } else if (m.type === 'fill') {
       showWrite(true);
       $('t').value = m.text;
       preview();
     } else if (m.type === 'counts') {
+      coverage = m.coverage;
       countsDone();
       var modes = $('mode');
       var of = { note: 'the selected flow note', notes: 'the selected flow notes, added up', frame: 'the flow of the selected frame or table' };
@@ -515,6 +582,11 @@
         navigator.clipboard.writeText(m.text).then(function () { setStatus(done); }, function () { setStatus(fail, true); });
       else setStatus(fail, true);
     } else if (m.type === 'target') {
+      if (frameId !== m.frameId) $('review').hidden = true;
+      frameId = m.frameId;
+      $('linked').hidden = !m.linked;
+      $('sourceState').textContent = m.linked || '';
+      $('regen').disabled = m.linked === 'Source unavailable';
       target = { kind: m.kind, n: m.n };
       updateTarget();
     } else if (m.type === 'theme') {

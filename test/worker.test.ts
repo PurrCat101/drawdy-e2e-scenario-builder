@@ -55,3 +55,13 @@ test("DRV-81: a worker that never answers is stopped with a reason", async () =>
     await assert.rejects(runPick(req("all"), silent, 20), /was stopped/);
     assert.equal(closed, 1);
 });
+
+test("DRV-81: cancelling closes an active copy worker once", async () => {
+    const { cancelPicks } = await import("../src/pickWorker.ts");
+    let closed = 0;
+    const answer = runPick(req("pair"), () => ({ post() {}, close() { closed++; } }));
+    cancelPicks();
+    cancelPicks();
+    await assert.rejects(answer, /cancelled/);
+    assert.equal(closed, 1);
+});

@@ -1,3 +1,5 @@
+import { linkedSource, regenerate } from "./regenerate";
+import { cancelPicks } from "./pickWorker";
 import { modeOr, type Flow, type Mode } from "./core/flow";
 import { hasMarker } from "./core/syntax";
 import { addPreviews, previewOf, previewOfFlow } from "./core/preview";
@@ -53,6 +55,7 @@ const frameSource = (el: Picked | undefined, flow: Flow | undefined): Source | n
 /** Messages from the panel's page. */
 export async function onPanelMessage(m: any) {
     if (!m || typeof m !== "object") return;
+    if (m.type === "cancelCopy") { cancelPicks(); return; }
     if (m.type === "preview") {
         // a selected flow note or frame wins over the paste box, as it does for the buttons
         if (shown !== null) return;
@@ -113,7 +116,8 @@ export async function onPanelMessage(m: any) {
         else if (notes.length) [kind, n] = ["scenarios", notes.length];
         else if (flows.length) [kind, n] = ["flows", flows.length];
         else if (flowFrame) [kind, n] = ["flowframe", 1];
-        await toPanel({ type: "target", kind, n });
+        const link = sel.length === 1 ? await linkedSource(sel[0]) : undefined;
+        await toPanel({ type: "target", kind, n, ...(link ? { linked: link.state, frameId: sel[0].id } : {}) });
         // counts and flow problems for what the draw buttons would use
         const source =
             kind === "flows" ? noteSource(flows)
@@ -163,6 +167,11 @@ export async function onPanelMessage(m: any) {
         let status = "";
         // a new press replaces a block still waiting to be placed
         await cancelPlacement();
+        if (m.action === "regenerate") {
+            const result = await regenerate(await readSelection(), m.token);
+            await toPanel({ type: result.token ? "review" : "status", token: result.token, text: result.summary });
+            return;
+        }
         if (m.place === "hand") startCapture();
         // something selected on the board wins over the text left in the panel
         const picked = await readSelection();
@@ -183,9 +192,9 @@ export async function onPanelMessage(m: any) {
             status = await decisionAction(text, uiMode);
         } else if (m.action === "decisionhtml") {
             status = await decisionHtmlAction(text, uiMode);
-        } else if (m.action === "copy" || m.action === "copydecision" || m.action === "copysteps") {
+        } else if (m.action === "gherkin" || m.action === "copy" || m.action === "copydecision" || m.action === "copysteps") {
             const copy = m.action === "copy" ? copyAction : m.action === "copydecision" ? copyDecisionAction : copyStepsAction;
-            status = await copy(text, uiMode);
+            status = m.action === "gherkin" ? await copyAction(text, uiMode, true) : await copy(text, uiMode);
             if (!status) {
                 abortCapture(); // a copy draws nothing
                 return; // the panel reports the result itself: a status would wipe it

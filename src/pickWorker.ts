@@ -39,6 +39,11 @@ const blobWorker: Connect = (receive, broken) => {
  * Falls back to working it out here when no worker can start or it breaks; a worker that
  * answers nothing for WORKER_TIMEOUT_MS is ended and the press is answered with that.
  */
+const running = new Set<() => void>();
+export function cancelPicks() {
+    for (const cancel of running) cancel();
+}
+
 export function runPick(req: PickRequest, connect: Connect = blobWorker, timeoutMs = WORKER_TIMEOUT_MS): Promise<PickResult> {
     return new Promise((resolve, reject) => {
         let port: Port | null = null;
@@ -46,6 +51,7 @@ export function runPick(req: PickRequest, connect: Connect = blobWorker, timeout
         const finish = (fn: () => void) => {
             if (done) return;
             done = true;
+            running.delete(cancel);
             clearTimeout(timer);
             try {
                 port?.close();
@@ -62,6 +68,8 @@ export function runPick(req: PickRequest, connect: Connect = blobWorker, timeout
                     reject(e);
                 }
             });
+        const cancel = () => finish(() => reject(new Error("Copy cancelled")));
+        running.add(cancel);
         const timer = setTimeout(() => finish(() => reject(new Error(`the walk took more than ${timeoutMs / 1000} s and was stopped`))), timeoutMs);
         try {
             port = connect(

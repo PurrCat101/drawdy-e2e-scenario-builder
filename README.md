@@ -27,6 +27,24 @@ tooltip what to select to use it.
 
 ![The panel beside a flow note, its flow diagram, its scenario notes, and the flow and test steps of TSS-001](assets/demo.jpg)
 
+## Updating a flow (0.10.0)
+
+Draw from an @builder note on the board. After editing the note, select its original
+Flow or Scenarios frame. **Outdated** means the source changed. Press **Regenerate**
+to review the counts, then **Replace frame**. Repeat for each frame you want to update.
+Changed scenarios count as a removal and an addition. The new frame starts at the same
+position with fresh IDs, layout and styling. Allow space for a larger frame.
+The extension checks the generated text and frame membership before replacement.
+If these changed, draw a fresh frame instead. Frames from older versions, copied
+frames and drawings from the paste box have no source link.
+
+Open **Coverage & validation** to check the current mode or **Copy Gherkin**.
+Coverage compares the selected paths with listed paths. For previews above 300
+paths use the scenario frame. Check limit warnings before interpreting percentages.
+**Cancel copy** stops an active worker. Synchronous fallback work cannot be interrupted.
+**Write flow** has one custom template slot. Saving replaces the previous template.
+It uses webview local storage if available and otherwise lasts for this session.
+
 ## What you can do
 
 | You want to | Do this | More |

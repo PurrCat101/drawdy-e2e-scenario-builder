@@ -1,3 +1,5 @@
+import { toPanel } from "./webview";
+import { linkOutput } from "./regenerate";
 import type { DrawdyElementSchema } from "@drawdy/driver-protocol";
 import type { Flow, Mode } from "./core/flow";
 import { renderFlow } from "./render";
@@ -51,7 +53,7 @@ async function addFlow(
 export async function drawFlow(
     flow: Flow,
     anchor: Box,
-    opts: { name?: string; success?: boolean; at?: [number, number] } = {}
+    opts: { source?: string; name?: string; success?: boolean; at?: [number, number] } = {}
 ): Promise<(Box & { id: string }) | null> {
     // measure first, then look for room: the diagram goes under the anchor
     // unless something is already there
@@ -59,6 +61,7 @@ export async function drawFlow(
     const [wantX, wantY] = opts.at ?? [anchor.x, anchor.y + anchor.height + 120];
     const origin = await placeFor(wantX, wantY, size.w, size.h);
     const out = renderFlow(flow, generateId, origin, opts);
+    linkOutput(out, opts.source);
     const failed = await put((dx, dy) => addFlow(moved(out.elements, dx, dy), out, dx, dy));
     if (failed) {
         await note(`Could not draw the flow\n${failed}`, anchor.x, anchor.y - 200, "red");
@@ -80,6 +83,7 @@ export async function drawFlow(
  */
 export async function addInBatches(elements: DrawdyElementSchema[], size = 30): Promise<string> {
     for (let i = 0; i < elements.length; i += size) {
+        if (elements.length > size) await toPanel({ type: "progress", text: `Drawing ${i + 1}-${Math.min(elements.length, i + size)} of ${elements.length} elements` });
         const r = await run("command:scene:add-drawdy-elements", { elements: elements.slice(i, i + size) });
         if (r.error) return `${r.error} (batch ${Math.floor(i / size) + 1})`;
     }
@@ -108,7 +112,7 @@ ${failed}`, below.x, below.y - 200, "red");
 }
 
 /** Generate the scenarios for `flow` below `below` and fly to them. */
-export async function drawScenarios(flow: Flow, mode: Mode, below: Box): Promise<{ error: string; notes: string[] }> {
+export async function drawScenarios(flow: Flow, mode: Mode, below: Box, source?: string): Promise<{ error: string; notes: string[] }> {
     // usually already worked out by the panel's preview of the same flow
     const a = analyze(flow);
     const gen = a.gen;
@@ -128,6 +132,7 @@ export async function drawScenarios(flow: Flow, mode: Mode, below: Box): Promise
     const size = frameSize(first);
     const origin = await placeFor(below.x, below.y + below.height + 120, size.w, size.h);
     const out = renderScenarios({ ...base, origin });
+    linkOutput(out, source);
     const failed = await put(async (dx, dy) => {
         const add = await run("command:scene:add-drawdy-elements", {
             elements: moved(out.elements, dx, dy),

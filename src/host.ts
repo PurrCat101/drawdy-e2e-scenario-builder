@@ -11,7 +11,6 @@ let makeId: () => string;
 let driverId: string;
 let requestSeq = 0;
 let busy = false;
-let busyAt = 0;
 
 /** Keep what Drawdy hands the driver when it starts (see `activate`). */
 export function initHost(ctx: Parameters<DriverModule["activate"]>[0]) {
@@ -22,12 +21,8 @@ export function initHost(ctx: Parameters<DriverModule["activate"]>[0]) {
 
 export const generateId = () => makeId();
 
-/** busy, unless it has been "busy" for so long that something must have hung */
-export const isBusy = () => busy && Date.now() - busyAt < 30000;
-export const setBusy = (v: boolean) => {
-    busy = v;
-    if (v) busyAt = Date.now();
-};
+export const isBusy = () => busy;
+export const setBusy = (v: boolean) => { busy = v; };
 
 const nextRequestId = () => String(requestSeq++);
 
