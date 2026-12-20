@@ -30,7 +30,7 @@
   button::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
   button > span { text-align: center; }
   #flowcards::before { display: none; }
-  .ghost::before, #back::before, #pull::before, #place button::before, .seg button::before { display: none; }
+  #regen::before, #replaceFrame::before, #dismiss::before, .ghost::before, #back::before, #pull::before, #place button::before, .seg button::before { display: none; }
   #board { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
   #flow { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='9' y='2' width='6' height='5' rx='1'/%3E%3Crect x='2' y='17' width='6' height='5' rx='1'/%3E%3Crect x='16' y='17' width='6' height='5' rx='1'/%3E%3Cpath d='M12 7v4M5 17v-3h14v3' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
   #scenarios { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7z' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
@@ -79,7 +79,6 @@
   .more button { font-size: 12px; padding: 5px 4px; gap: 4px; white-space: nowrap; }
   .more button::before { width: 13px; height: 13px; }
 
-  .acts button.scoped { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime); }
   .primary { background: var(--lime); border-color: var(--lime); color: var(--onlime); }
   .primary:hover { background: var(--lime2); }
   /* up to three lines; a longer message scrolls, and the tooltip has it all */
@@ -129,13 +128,10 @@
     <div class="issues" id="issues"></div>
     <div class="start" id="start" hidden>Start here: press <b>Template</b> for a sample note, edit it, select it and press <b>Flow + Scenarios</b>. Or select your own note that starts with <b>@builder</b>.</div>
     <div id="linked" hidden>
-      <div id="sourceState"></div>
-      <button id="regen">Regenerate</button>
-      <div id="review" hidden>
-        <div id="diff"></div>
-        Replaces this frame and resets layout and styling. Other frames stay unchanged.
-        <div class="row"><button id="replaceFrame">Replace frame</button><button id="dismiss">Cancel</button></div>
-      </div>
+      <div id="sourceState">Outdated: the note changed since this frame was drawn.</div>
+      <div id="diff">Checking what would change...</div>
+      <div id="replaceNote">Replaces this frame and resets layout and styling. Other frames stay unchanged.</div>
+      <button id="replaceFrame" disabled>Replace frame</button>
     </div>
     <div class="grp">Draw</div>
     <div class="acts row3">
@@ -425,9 +421,6 @@
     tb.textContent = 'Test steps' + tail;
     $('copy').textContent = k === 'table' ? 'Copy table' : 'Copy';
     dc.textContent = 'Decision table' + tail;
-    var scoped = k === 'frame' || k === 'scenarios';
-    ['table', 'decision', 'decisionhtml', 'copydecision'].forEach(function (id) { $(id).classList.toggle('scoped', scoped); });
-    $('copy').classList.toggle('scoped', scoped || k === 'table');
     showModes();
     showIssues();
     $('coverage').textContent = coverage && coverage[mode] || (lastCounts ? 'See the scenario frame for coverage.' : 'Select or write a flow.');
@@ -512,21 +505,22 @@
     preview();
   };
   $('cancelCopy').onclick = function () { send({type:'cancelCopy'}); };
-  function regenerate(confirmToken) {
-    if (busy) return;
-    setBusy(true);
-    $('review').hidden = true;
+  var reviewKey = '';
+  function review(confirmToken) {
     send({type:'action', action:'regenerate', token:confirmToken});
   }
-  $('regen').onclick = function () { regenerate(); };
-  $('dismiss').onclick = function () { $('review').hidden = true; };
-  $('replaceFrame').onclick = function () { regenerate(token); };
+  $('replaceFrame').onclick = function () {
+    if (busy || !token) return;
+    setBusy(true);
+    $('replaceFrame').disabled = true;
+    review(token);
+  };
   api.onMessage(function (m) {
     if (!m) return;
     if (m.type === 'review') {
       setBusy(false);
       token = m.token;
-      $('review').hidden = false;
+      $('replaceFrame').disabled = false;
       $('diff').textContent = m.text;
       setStatus('Review changes before replacing');
     } else if (m.type === 'progress') {
@@ -568,6 +562,8 @@
     } else if (m.type === 'status') {
       setBusy(false);
       setStatus(m.text, m.bad);
+      // a refused check says why where the review would have been
+      if (!$('linked').hidden && !token) $('diff').textContent = m.text;
     } else if (m.type === 'clip') {
       setBusy(false);
       var ta = $('clip'), ok = false;
@@ -582,11 +578,17 @@
         navigator.clipboard.writeText(m.text).then(function () { setStatus(done); }, function () { setStatus(fail, true); });
       else setStatus(fail, true);
     } else if (m.type === 'target') {
-      if (frameId !== m.frameId) $('review').hidden = true;
       frameId = m.frameId;
-      $('linked').hidden = !m.linked;
-      $('sourceState').textContent = m.linked || '';
-      $('regen').disabled = m.linked === 'Source unavailable';
+      // only an outdated frame has anything to show; the check of what would change runs by itself
+      var outdated = m.linked === 'Outdated';
+      $('linked').hidden = !outdated;
+      if (!outdated) { reviewKey = ''; token = ''; }
+      else if (reviewKey !== m.frameId) {
+        reviewKey = m.frameId; token = '';
+        $('diff').textContent = 'Checking what would change...';
+        $('replaceFrame').disabled = true;
+        review();
+      }
       target = { kind: m.kind, n: m.n };
       updateTarget();
     } else if (m.type === 'theme') {

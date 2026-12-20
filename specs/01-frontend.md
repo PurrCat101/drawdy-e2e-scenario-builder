@@ -163,10 +163,12 @@ control: flows are written on the board, not in the panel.
 
 ## Linked frames, coverage and templates
 
-- **UI-71** With one linked frame selected (DRV-82) the panel says **Up to date**,
-  **Outdated** or **Source unavailable** and has a **Regenerate** button, off when the source
-  is unavailable. A `review` message shows what would change, with **Replace frame** and
-  **Cancel**; selecting something else hides it.
+- **UI-71** With one linked frame selected (DRV-82) the panel shows nothing about it
+  while it is **Up to date** or its source is unavailable. When it is **Outdated** a box
+  says so and, at once and without a press, asks for the review (DRV-83): the counts that
+  would change, then a **Replace frame** button, off until the review has come (and off for
+  good if the review was refused, with the reason where the counts would be). There is no
+  Regenerate or Cancel button; selecting something else hides the box.
 - **UI-72** **Coverage & validation**, folded, shows for the chosen mode how many paths are
   listed and covered (when the preview sends it, DRV-84) and the current messages (UI-45).
 - **UI-73** **Copy Gherkin** sends `gherkin` and copies the scenarios as a Gherkin feature

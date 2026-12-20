@@ -2,7 +2,7 @@
 
 ## 0.10.0
 
-- Review changes and regenerate one linked Flow or Scenarios frame from its board note.
+- Review changes and replace one outdated linked Flow or Scenarios frame from its board note.
 - See coverage and validation in the panel, copy Gherkin and save a custom template.
 - Cancel active copy workers and see progress for batched drawings.
 - Fix placement on dense boards, stale paths after note edits and decision tables

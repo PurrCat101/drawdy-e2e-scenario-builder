@@ -30,8 +30,9 @@ tooltip what to select to use it.
 ## Updating a flow (0.10.0)
 
 Draw from an @builder note on the board. After editing the note, select its original
-Flow or Scenarios frame. **Outdated** means the source changed. Press **Regenerate**
-to review the counts, then **Replace frame**. Repeat for each frame you want to update.
+Flow or Scenarios frame. When the source changed the panel says
+**Outdated**, shows the counts that would change and a **Replace frame** button. An up to
+date frame shows nothing. Repeat for each frame you want to update.
 Changed scenarios count as a removal and an addition. The new frame starts at the same
 position with fresh IDs, layout and styling. Allow space for a larger frame.
 The extension checks the generated text and frame membership before replacement.

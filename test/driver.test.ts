@@ -2054,10 +2054,20 @@ test("UI-71 UI-72 UI-74 DRV-84: Panel displays coverage, saves a template and co
         p.send({ type: "counts", ...previewOf(FLOW) });
         assert.match(e.coverage.textContent, /Paths .*choice .*pair /);
         p.send({ type: "target", kind: "frame", n: 2, frameId: "f", linked: "Outdated" });
-        e.regen.onclick();
+        // an outdated frame asks for its review by itself, with no token
+        assert.equal(e.linked.hidden, false);
+        assert.equal(p.sent.at(-1).action, "regenerate");
+        assert.equal(p.sent.at(-1).token, undefined);
+        assert.equal(e.replaceFrame.disabled, true);
         p.send({ type: "review", token: "r", text: "Changes" });
-        assert.equal(e.review.hidden, false);
+        assert.equal(e.replaceFrame.disabled, false);
+        assert.equal(e.diff.textContent, "Changes");
         e.replaceFrame.onclick();
         assert.equal(p.sent.at(-1).token, "r");
+        // up to date, or no source: nothing is shown
+        p.send({ type: "target", kind: "frame", n: 2, frameId: "g", linked: "Up to date" });
+        assert.equal(e.linked.hidden, true);
+        p.send({ type: "target", kind: "frame", n: 2, frameId: "h", linked: "Source unavailable" });
+        assert.equal(e.linked.hidden, true);
     } finally { p.restore(); }
 });
