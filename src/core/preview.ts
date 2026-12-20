@@ -44,6 +44,9 @@ export function previewOfFlow(flow: Flow, reading: string[] = [], t0 = Date.now(
                   : "Too big to list every path. Pair and Each still cover the flow; add needs / sets to cut paths.",
           ];
     return {
+        coverage: gen.list.length <= SAFETY_NET_MAX ? Object.fromEntries(
+            (["all", "pair", "min"] as const).map(mode => [mode, `Paths ${a.pick(mode).length}/${gen.list.length} listed. ` + coverageLines(a.pick(mode), gen, mode)[0]])
+        ) : undefined,
         steps: flow.steps.length,
         capped: gen.capped,
         counts,

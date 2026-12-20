@@ -30,7 +30,7 @@
   button::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
   button > span { text-align: center; }
   #flowcards::before { display: none; }
-  .ghost::before, #back::before, #pull::before, #place button::before, .seg button::before { display: none; }
+  #replaceFrame::before, .ghost::before, #back::before, #pull::before, #place button::before, .seg button::before { display: none; }
   #board { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
   #flow { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='9' y='2' width='6' height='5' rx='1'/%3E%3Crect x='2' y='17' width='6' height='5' rx='1'/%3E%3Crect x='16' y='17' width='6' height='5' rx='1'/%3E%3Cpath d='M12 7v4M5 17v-3h14v3' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
   #scenarios { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7z' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
@@ -79,7 +79,6 @@
   .more button { font-size: 12px; padding: 5px 4px; gap: 4px; white-space: nowrap; }
   .more button::before { width: 13px; height: 13px; }
 
-  .acts button.scoped { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime); }
   .primary { background: var(--lime); border-color: var(--lime); color: var(--onlime); }
   .primary:hover { background: var(--lime2); }
   /* up to three lines; a longer message scrolls, and the tooltip has it all */
@@ -106,6 +105,11 @@
   details code, .view code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
   .view p { margin: 4px 0; }
   summary { cursor: pointer; }
+  #tools { margin: 6px 0; font-size: 12px; line-height: 1.5; }
+  #tools summary { cursor: pointer; font-weight: 600; }
+  #tools button, #linked button { margin-top: 5px; }
+  #validation { white-space: pre-wrap; max-height: 105px; overflow: auto; }
+  #linked { font-size: 12px; padding: 8px; background: var(--soft); border-radius: 8px; }
 </style>
 <style id="dd-theme">/*__DRAWDY_STYLING__*/</style>
 </head>
@@ -123,6 +127,12 @@
   <main id="main">
     <div class="issues" id="issues"></div>
     <div class="start" id="start" hidden>Start here: press <b>Template</b> for a sample note, edit it, select it and press <b>Flow + Scenarios</b>. Or select your own note that starts with <b>@builder</b>.</div>
+    <div id="linked" hidden>
+      <div id="sourceState">Outdated: the note changed since this frame was drawn.</div>
+      <div id="diff">Checking what would change...</div>
+      <div id="replaceNote">Replaces this frame and resets layout and styling. Other frames stay unchanged.</div>
+      <button id="replaceFrame" disabled>Replace frame</button>
+    </div>
     <div class="grp">Draw</div>
     <div class="acts row3">
       <button id="board" class="primary-btn" title="Draw the flow, then the scenario notes">Flow + Scenarios</button>
@@ -150,6 +160,12 @@
         <button id="copysteps" class="cp" aria-label="Copy steps list" title="Copy the steps list as tab-separated text, without drawing it">Copy</button>
       </div>
     </div>
+    <details id="tools">
+      <summary>Coverage &amp; validation</summary>
+      <div id="coverage"></div>
+      <div id="validation"></div>
+      <button id="gherkin" class="cp" title="Copy test steps as a Gherkin feature">Copy Gherkin</button>
+    </details>
     <div class="more">
       <button id="write" title="Write or paste a flow here instead of on the board"><span>Write flow</span></button>
       <button id="tpl-shop" title="Drops a note with an online-shop checkout on the board. Edit it there, select it, press Flow + Scenarios."><span>Template</span></button>
@@ -161,6 +177,10 @@
     <div class="row">
       <button id="back" class="ghost">&larr; Back</button>
       <button id="pull" class="ghost">Pull from selected note</button>
+    </div>
+    <div class="row" id="templates">
+      <button id="saveTemplate">Save template</button>
+      <button id="loadTemplate">Load template</button>
     </div>
     <textarea id="t" spellcheck="false" placeholder="@builder
 1. Login
@@ -212,7 +232,7 @@
   }
   // UI-70: while a button is worked out, every action button is off and the status turns;
   // the page keeps turning even when the extension is busy, so this needs no message
-  var ACTION_IDS = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
+  var ACTION_IDS = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps', 'gherkin'];
   // UI-70: a quick answer shows nothing, so the ring never flashes; it comes after this long
   var SLOW_MS = 300;
   var busy = false, busyTimer = null, slowTimer = null, lastOk = null;
@@ -331,6 +351,7 @@
     });
     $('modehint').textContent = MODE_HINT[mode];
   }
+  var coverage, frameId, token, saved = '';
   function updateTarget() {
     var el = $('target'), tb = $('table'), dc = $('decision');
     var k = target.kind, n = target.n, line, full, tail = '';
@@ -367,7 +388,7 @@
     if (!tail && countsShown()) tail = ' · ' + sc(lastCounts[mode]);
     var sel = k !== 'none';
     // which buttons make sense for what is selected; the others are greyed out
-    var all = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'];
+    var all = ['flow', 'scenarios', 'flowcards', 'board', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps', 'gherkin'];
     var ok = {};
     var have = hasText();
     all.forEach(function (id) { ok[id] = k !== 'none' || have; });
@@ -398,11 +419,10 @@
     tb.textContent = 'Test steps' + tail;
     $('copy').textContent = k === 'table' ? 'Copy table' : 'Copy';
     dc.textContent = 'Decision table' + tail;
-    var scoped = k === 'frame' || k === 'scenarios';
-    ['table', 'decision', 'decisionhtml', 'copydecision'].forEach(function (id) { $(id).classList.toggle('scoped', scoped); });
-    $('copy').classList.toggle('scoped', scoped || k === 'table');
     showModes();
     showIssues();
+    $('coverage').textContent = coverage && coverage[mode] || (lastCounts ? 'See the scenario frame for coverage.' : 'Select or write a flow.');
+    $('validation').textContent = issues.join('\n') || (lastCounts ? 'No preview warnings' : '');
   }
   setInterval(function () { send({ type: 'target' }); }, 1200);
   $('t').addEventListener('input', function () { updateTarget(); });
@@ -418,6 +438,7 @@
     $('main').hidden = on;
     $('t').hidden = !!help;
     $('pull').hidden = !!help;
+    $('templates').hidden = !!help;
     $('syntax').open = !!help;
   }
   $('write').onclick = function () { showWrite(true); $('t').focus(); };
@@ -434,7 +455,7 @@
   $('t').addEventListener('input', preview);
   $('pull').onclick = function () { send({ type: 'pull' }); };
 
-  ['board', 'flow', 'scenarios', 'flowcards', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps'].forEach(function (id) {
+  ['board', 'flow', 'scenarios', 'flowcards', 'scflow', 'sconly', 'table', 'stepslist', 'decision', 'decisionhtml', 'copy', 'copydecision', 'copysteps', 'gherkin'].forEach(function (id) {
     $(id).onclick = function () {
       // a press during the short wait is ignored, though the buttons are still on
       if (busy) return;
@@ -468,13 +489,49 @@
     if (e.key === 'Escape' && holding) send({ type: 'place', how: 'cancel' });
   };
 
+  $('saveTemplate').onclick = function () {
+    if (!$('t').value.trim()) return setStatus('Write a flow first', true);
+    saved = $('t').value;
+    try { localStorage.setItem('e2e.customTemplate', saved); setStatus('Template saved locally'); }
+    catch (e) { setStatus('Template saved for this session'); }
+  };
+  $('loadTemplate').onclick = function () {
+    try { saved = saved || localStorage.getItem('e2e.customTemplate'); } catch (e) {}
+    if (!saved) return setStatus('Save a template first', true);
+    if ($('t').value.trim() && $('t').value !== saved) return setStatus('Clear the editor before loading', true);
+    $('t').value = saved;
+    preview();
+  };
+  var reviewKey = '';
+  function review(confirmToken) {
+    send({type:'action', action:'regenerate', token:confirmToken});
+  }
+  $('replaceFrame').onclick = function () {
+    if (busy || !token) return;
+    setBusy(true);
+    $('replaceFrame').disabled = true;
+    review(token);
+  };
   api.onMessage(function (m) {
     if (!m) return;
-    if (m.type === 'fill') {
+    if (m.type === 'review') {
+      setBusy(false);
+      token = m.token;
+      $('replaceFrame').disabled = false;
+      $('diff').textContent = m.text;
+      setStatus('Review changes before replacing');
+    } else if (m.type === 'progress') {
+      if (busy) {
+        clearTimeout(slowTimer);
+        paintButtons(true);
+        setStatus(m.text, false, true);
+      }
+    } else if (m.type === 'fill') {
       showWrite(true);
       $('t').value = m.text;
       preview();
     } else if (m.type === 'counts') {
+      coverage = m.coverage;
       countsDone();
       var modes = $('mode');
       var of = { note: 'the selected flow note', notes: 'the selected flow notes, added up', frame: 'the flow of the selected frame or table' };
@@ -501,6 +558,8 @@
     } else if (m.type === 'status') {
       setBusy(false);
       setStatus(m.text, m.bad);
+      // a refused check says why where the review would have been
+      if (!$('linked').hidden && !token) $('diff').textContent = m.text;
     } else if (m.type === 'clip') {
       setBusy(false);
       var ta = $('clip'), ok = false;
@@ -515,6 +574,17 @@
         navigator.clipboard.writeText(m.text).then(function () { setStatus(done); }, function () { setStatus(fail, true); });
       else setStatus(fail, true);
     } else if (m.type === 'target') {
+      frameId = m.frameId;
+      // only an outdated frame has anything to show; the check of what would change runs by itself
+      var outdated = m.linked === 'Outdated';
+      $('linked').hidden = !outdated;
+      if (!outdated) { reviewKey = ''; token = ''; }
+      else if (reviewKey !== m.frameId) {
+        reviewKey = m.frameId; token = '';
+        $('diff').textContent = 'Checking what would change...';
+        $('replaceFrame').disabled = true;
+        review();
+      }
       target = { kind: m.kind, n: m.n };
       updateTarget();
     } else if (m.type === 'theme') {

@@ -40,7 +40,8 @@ control: flows are written on the board, not in the panel.
   (Flow + Scenarios, which is primary and full width, then Flow, Scenarios and Flow per scenario, which share one row) and
   **Tables** (Test steps, Decision table and Steps list, each with a **Copy** button
   beside it: copy, copydecision, copysteps), and under Decision table a full-width
-  **Decision table (interactive)** button (decisionhtml, UI-48).
+  **Decision table (interactive)** button (decisionhtml, UI-48). Under them is **Copy Gherkin**
+  (UI-73).
 - **UI-06** (removed) Three groups with a separate Export group; see UI-18.
 - **UI-07** The status line, in the footer. A long message wraps to at most three lines,
   scrolls past that, and is also its tooltip. A screen reader is told when it changes
@@ -96,6 +97,9 @@ control: flows are written on the board, not in the panel.
   | decisionpage | off | off | off | off | on | on | off | on | on | off |
   | table (a table or a decision table) | off | off | off | off | off | off | off | on | off | off |
 
+  **Copy Gherkin** (UI-73) is off for `none` with an empty text box and for `table`, and on
+  otherwise.
+
   A button that is off is greyed out, keeps its place, and its tooltip says why and what to
   select instead, followed by what the button does.
 - **UI-32** No button changes its name or what it does with the selection, except the
@@ -149,13 +153,31 @@ control: flows are written on the board, not in the panel.
 
 ## Waiting
 
-- **UI-70** When an action button is pressed, the press is ignored until the answer (a `status` or a `clip` message) comes. Only when the answer takes longer than 0.3 seconds do every action button go off at once and the status show "Working..." with a turning ring before it, so a quick answer never flashes. Two minutes without an answer turn the buttons on again and say so. The live counts show the same ring when asking takes longer than 0.3 seconds, until the counts come. The ring is the panel's own: it turns while the extension is busy and needs no message from it. With reduced motion asked for, it does not turn.
+- **UI-70** When an action button is pressed, the press is ignored until the answer (a `status` or a `clip` message) comes. Only when the answer takes longer than 0.3 seconds do every action button go off at once and the status show "Working..." with a turning ring before it, so a quick answer never flashes. Two minutes without an answer turn the buttons on again and say so. The live counts show the same ring when asking takes longer than 0.3 seconds, until the counts come. The ring is the panel's own: it turns while the extension is busy and needs no message from it. With reduced motion asked for, it does not turn. A `progress` message (DRV-11) during a press turns the buttons off and shows its text with the ring at once.
 - **UI-60** In the footer, a switch **Place**: **By hand** (default) and
   **Auto**. Every action button and the starter note send the choice as `place`
   (DRV-70). The choice lasts while the panel is open; it is not stored.
 - **UI-61** While a drawing is held (`placing` on), choosing **Auto** sends `place` with
   `how` `auto`, and Esc pressed in the panel sends it with `how` `cancel`. The panel has
   no other placing buttons; the status line says to click the board and that Esc cancels.
+
+## Linked frames, coverage and templates
+
+- **UI-71** With one linked frame selected (DRV-82) the panel shows nothing about it
+  while it is **Up to date** or its source is unavailable. When it is **Outdated** a box
+  says so and, at once and without a press, asks for the review (DRV-83): the counts that
+  would change, then a **Replace frame** button, off until the review has come (and off for
+  good if the review was refused, with the reason where the counts would be). There is no
+  Regenerate or Cancel button; selecting something else hides the box.
+- **UI-72** **Coverage & validation**, folded, shows for the chosen mode how many paths are
+  listed and covered (when the preview sends it, DRV-84) and the current messages (UI-45).
+- **UI-73** **Copy Gherkin** sends `gherkin` and copies the scenarios as a Gherkin feature
+  (OUT-75).
+- **UI-74** Under **Write flow**, **Save template** keeps the text box text in the one custom
+  template slot (the webview's local storage, else for this session only). **Load template**
+  puts it back, only into an empty text box or one that already holds it.
+- **UI-75** (removed) The **Cancel copy** button and its `cancelCopy` message. A copy that
+  would be too big is refused before it starts (CALC-97) instead of being cancelled.
 
 ## Theme
 

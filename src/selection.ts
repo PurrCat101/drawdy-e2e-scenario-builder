@@ -13,6 +13,7 @@ export type Picked = {
     text: string;
     meta: Record<string, any>;
     frameId: string;
+    parent?: Picked;
     x: number;
     y: number;
     width: number;
@@ -26,7 +27,8 @@ export async function readElements(ids: string[]): Promise<Picked[]> {
         drawdyElementIds: ids,
         properties: ["type", "text", "meta", "frameId", "x", "y", "width", "height"],
     });
-    const els: any[] = got.value?.drawdyElements ?? [];
+    if (got.error) throw new Error(got.error);
+    const els: Partial<Picked>[] = got.value?.drawdyElements ?? [];
     return els.map((e) => ({
         id: e.id ?? "",
         type: e.type ?? "",
@@ -41,6 +43,7 @@ export async function readElements(ids: string[]): Promise<Picked[]> {
 }
 export async function currentSelectionIds(): Promise<string[]> {
     const cur = await run("command:scene:get-current-selected-drawdy-elements", undefined);
+    if (cur.error) throw new Error(cur.error);
     return cur.value?.drawdyElementIds ?? [];
 }
 
@@ -53,8 +56,13 @@ export async function readSelection(): Promise<Picked[]> {
     const scenarios = sel.filter((p) => p.meta.kind === "scenario");
     if (!scenarios.length) return sel;
     const frames = await readElements([...new Set(scenarios.map((p) => p.frameId).filter(Boolean))]);
-    const frameOf = new Map(frames.map((f) => [f.id, f.meta]));
-    return sel.map((p) => (p.meta.kind === "scenario" ? checked(p, frameOf.get(p.frameId)) : p));
+    const frameOf = new Map(frames.map((f) => [f.id, f]));
+    return sel.map(p => {
+        if (p.meta.kind !== "scenario") return p;
+        const parent = frameOf.get(p.frameId);
+        const valid = checked(p, parent?.meta);
+        return valid.frameId && valid.meta.kind ? { ...valid, parent } : valid;
+    });
 }
 
 function checked(p: Picked, frame: Record<string, any> | undefined): Picked {
@@ -62,8 +70,12 @@ function checked(p: Picked, frame: Record<string, any> | undefined): Picked {
     // a scenario note, written in the flow syntax: when its data is no longer what it
     // says, it is a note like any the user typed
     if (hasMarker(p.text)) return noteMatches(p.text, flow, p.meta.id, p.meta.path) ? p : { ...p, meta: {} };
+    if (p.meta.noteVersion) return { ...p, meta: {} };
     // notes of older versions are not in the flow syntax: nothing to compare with
-    if (!/^\s*TS[SN]-\d+\s*$/.test(p.text)) return p;
+    if (!/^\s*TS[SN]-\d+\s*$/.test(p.text)) {
+        const legacy = /^\s*TS[SN]-\d+\b/.test(p.text) && !p.meta.flowKey && pathFits(flow, p.meta.path);
+        return legacy ? p : { ...p, meta: {} };
+    }
     // a column head of a decision table: without its flow it says so (DRV-59)
     const same =
         p.text.trim() === p.meta.id && pathFits(flow, p.meta.path) && (!p.meta.flowKey || p.meta.flowKey === flowKey(flow!));
@@ -85,7 +97,8 @@ export async function occupiedRects(): Promise<Box[]> {
     const got = await run("command:scene:get-drawdy-elements", {
         properties: ["x", "y", "width", "height"],
     });
-    const els: any[] = got.value?.drawdyElements ?? [];
+    if (got.error) throw new Error(got.error);
+    const els: Box[] = got.value?.drawdyElements ?? [];
     return els
         .filter(
             (e) =>
@@ -96,12 +109,6 @@ export async function occupiedRects(): Promise<Box[]> {
         )
         .map((e) => ({ x: e.x, y: e.y, width: e.width, height: e.height }));
 }
-
-const hits = (a: Box, b: Box) =>
-    a.x < b.x + b.width &&
-    a.x + a.width > b.x &&
-    a.y < b.y + b.height &&
-    a.y + a.height > b.y;
 
 /**
  * Find a free spot for a w x h block, starting at (x, y). While the block would
@@ -117,11 +124,11 @@ export function findFree(
     gap = 100
 ): [number, number] {
     let cy = y;
-    for (let i = 0; i < 200; i++) {
-        const probe = { x: x - gap, y: cy - gap, width: w + gap * 2, height: h + gap * 2 };
-        const hit = occupied.filter((o) => hits(probe, o));
-        if (!hit.length) return [x, cy];
-        cy = Math.max(...hit.map((o) => o.y + o.height)) + gap;
+    const column = occupied.filter(o => o.x < x + w + gap && o.x + o.width > x - gap);
+    column.sort((a, b) => a.y - b.y);
+    for (const o of column) {
+        if (o.y >= cy + h + gap) break;
+        cy = Math.max(cy, o.y + o.height + gap);
     }
     return [x, cy];
 }

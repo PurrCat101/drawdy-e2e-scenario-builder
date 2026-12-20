@@ -97,6 +97,8 @@ export function renderScenarios(opts: {
                 tone: toneOf(sc),
                 meta: {
                     kind: "scenario",
+                    noteVersion: 1,
+                    pri: sc.pri,
                     id: sc.id,
                     type: sc.type,
                     // [step index, condition id | null] for each stop on the path

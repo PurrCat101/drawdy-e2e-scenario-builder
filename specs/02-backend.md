@@ -30,7 +30,7 @@ There is no server: nothing leaves the user's browser.
   | `pull` | | send me the selected `@builder` note's text |
   | `template` | `id`, `place` | drop a starter note |
   | `place` | `how` (`auto` or `cancel`) | what to do with the held block (DRV-73, DRV-74) |
-  | `action` | `action`, `text`, `mode`, `place` (`hand` or `auto`, DRV-70) | a button: `flow`, `scenarios`, `board` (Flow + Scenarios), `table` (Test steps), `stepslist` (Steps list), `decision`, `decisionhtml` (the interactive decision table, DRV-78), `copy` (copy the test steps or a selected table), `copydecision` (copy the decision table), `copysteps` (copy the steps list) |
+  | `action` | `action`, `text`, `mode`, `place` (`hand` or `auto`, DRV-70) | a button: `flow`, `scenarios`, `board` (Flow + Scenarios), `table` (Test steps), `stepslist` (Steps list), `decision`, `decisionhtml` (the interactive decision table, DRV-78), `copy` (copy the test steps or a selected table), `copydecision` (copy the decision table), `copysteps` (copy the steps list), `gherkin` (UI-73), `regenerate` (with `token` to confirm, DRV-83) |
 
 - **DRV-11** Driver → panel:
 
@@ -39,7 +39,9 @@ There is no server: nothing leaves the user's browser.
   | `counts` | `counts` {all, pair, min} or null, `steps`, `capped` (past the limit, UI-46), `issues`, `ms`, `from` ("note", "notes", "frame", or absent: the paste box) | the counts and issues to show |
   | `counting` | | the selected note is changing; counts will follow |
   | `recount` | | the note was unselected; count your paste box again |
-  | `target` | `kind`, `n` | the selection (UI-30) |
+  | `target` | `kind`, `n`, `linked`?, `frameId`? | the selection (UI-30); `linked` is the state of a linked frame (DRV-82) |
+  | `review` | `text`, `token` | what Regenerate would change (DRV-83) |
+  | `progress` | `text`, `cancel`? | how far a press is; `cancel`: it can be cancelled |
   | `fill` | `text` | the selected note's text, for the paste box |
   | `status` | `text`, `bad` | a line for the status bar |
   | `clip` | `text`, `scenarios`, `what`?, `warning`? | text to copy to the clipboard; `warning` is said after "Copied …" |
@@ -52,7 +54,8 @@ There is no server: nothing leaves the user's browser.
 
 - **DRV-15** Only these: `command:scene:get-current-selected-drawdy-elements`,
   `command:scene:get-drawdy-elements`, `command:scene:add-drawdy-elements`,
-  `command:scene:update-drawdy-elements`, `command:camera:get-viewport-rect`,
+  `command:scene:update-drawdy-elements`, `command:scene:remove-drawdy-elements` (only for
+  DRV-83), `command:camera:get-viewport-rect`,
   `command:camera:fly-to-elements`, `command:dom:create-action-button`,
   `command:webview:create`, `command:webview:post-message`,
   `command:scene:create-drawdy-preview-elements`,
@@ -123,7 +126,9 @@ Code: `src/placement.ts`.
   a decision table frame, OUT-64) as tab-separated text, sent with `clip`.
 - **DRV-57** Decision table: draws the decision table (CALC-90 to 94, OUT-60 to 64) of
   the scenarios chosen as for Test steps (DRV-24), below the selection or in view; with
-  scenario notes selected, only those scenarios; with several `@builder` notes selected,
+  scenario notes selected, only those scenarios, one table for each frame they are in (nothing
+  is drawn when one of them no longer knows its flow or its path); with several `@builder`
+  notes selected,
   one table for each. Nothing is drawn, and the status says why, when there are more
   than 60 scenarios ("Could not draw: ... pick Pair or Each, press Decision table
   (interactive), or Copy beside Decision table"). On success the status is "Decision table drawn (N scenarios)" and the view
@@ -153,8 +158,8 @@ Code: `src/placement.ts`.
   give its test steps, Decision table draws a table of just the selected heads, and the
   panel counts it as a scenario (`scenarios`). The flow and mode come from the frame the
   head is in, never from the note the table was made from, and the scenario is found by its
-  path, not by its ID, which counts within one mode (CALC-57). A head whose frame does
-  not keep its flow (a table drawn by an older version) gives no scenario: Test steps,
+  path, not by its ID, which counts within one mode (CALC-57). If any selected head's frame does
+  not keep its flow (a table drawn by an older version), nothing is made of the selection: Test steps,
   Copy and Decision table say the scenarios no longer know their flow (Test steps and
   Copy add that the table is to be drawn again), and Flow draws nothing and says so (DRV-27).
   The same holds for a head that was changed, or moved to another table (DRV-62).
@@ -166,6 +171,7 @@ Code: `src/placement.ts`.
   starts itself, from a script built from the pure core, so a long walk never stalls the
   driver. Without a worker, or when it breaks, the same work runs in the driver with the same
   answer; a worker silent for 60 seconds is ended and the press is answered with that.
+  There is no way to cancel it: a copy that would be too big is refused first (CALC-97).
   Frames and notes already on the board are copied as drawn, in the driver.
 - **DRV-61** Steps list: draws every step and every choice of the whole flow as one table
   (OUT-67), below the selection or in view, from the first of these that applies, as for
@@ -188,7 +194,8 @@ Code: `src/placement.ts`.
   read, the status is "Could not read this note as a flow: <problem>" ("N of M notes" when
   several are selected; the others are drawn). Nothing is added to the board for either.
 - **DRV-28** Only one action runs at a time; a second press while busy answers "Busy,
-  please wait".
+  please wait". The driver stays busy until the action ends, however long it takes. A command
+  that fails while reading the selection or the board is an error, never an empty board.
 - **DRV-29** The status line after an action is marked bad when it starts with "Could
   not", "Write a flow", "Select" or "Cannot"; errors are reported as "Error: …".
 
@@ -232,7 +239,7 @@ the old one.
 - **DRV-52** Scenario frame: `meta.e2eScenarios` = true, `mode`, `count` (scenarios
   shown), `flow`.
 - **DRV-53** Scenario note: `meta.kind = "scenario"`, `id`, `type` ("happy" / "neg"),
-  `path` = [step index, choice id or null] per item.
+  `path` = [step index, choice id or null] per item, `pri`, `noteVersion` = 1.
 - **DRV-54** Table: `meta.e2eScenarioTable` = true, `scenarios` (count), `tsv` (the
   copy text). Tables from earlier versions have `cases` instead of `scenarios`: read
   `scenarios ?? cases ?? 1`.
@@ -248,9 +255,27 @@ the old one.
   like any the user typed: no stored data. A column head: its text is its ID, its path
   exists in its frame's flow and its `flowKey` (OUT-66), when it has one, is that
   flow's. Otherwise it no longer knows its flow (DRV-59). A note of an older version,
-  not in the flow syntax, cannot be compared and keeps its data. A button used on a
+  not in the flow syntax, keeps its data only while it starts with its scenario ID, it has no
+  `flowKey` and its path exists in the flow. A note that carries `noteVersion` (DRV-53) is
+  always in the flow syntax: without `@builder` it has no stored data. A button used on a
   whole frame works from the flow stored on the frame, so edits to the notes or boxes
   inside it do not change what it gives.
+
+## Linked frames
+
+- **DRV-82** A flow or scenario frame drawn from an `@builder` note keeps `meta.link` =
+  `owner` (its own id, so a copy of the frame is not linked), `source` (the note) and
+  `children` (id and text of every element in it). It is **Outdated** when the flow of the
+  note, or for a scenario frame the note's `@mode`, differs from the frame's. Frames of
+  older versions and drawings from the paste box have no link.
+- **DRV-83** Regenerate: the first press changes nothing and answers `review` with the
+  counts added, removed and unchanged. A press with its `token`, while the source and frame
+  are still those reviewed, draws the new frame at the old position, then removes the old
+  one. It is refused when the frame's elements or their texts changed, or when the note has a
+  reading warning, a flow error or an analysis that is not complete. If drawing fails the
+  new elements are removed and the old frame is kept.
+- **DRV-84** For a flow of at most 300 paths `counts` carries `coverage`: for each mode,
+  the paths picked out of those listed and what they cover.
 
 ## Code layout
 
@@ -265,6 +290,8 @@ the old one.
     `template`, `action`) and the live counts of the selected note (DRV-40 to DRV-44).
   - `actions.ts`: what each button does (Flow, Scenarios, Flow + Scenarios, Test
     steps, Decision table, Copy to clipboard, starter note).
+  - `tableActions.ts`: the table and copy buttons, exported through `actions.ts`.
+  - `regenerate.ts`: linked frames (DRV-82, DRV-83).
   - `drawing.ts`: drawing the flow, the scenario frame and the tables on the board.
   - `decisionBoard.ts` (drawing the decision table as text boxes), used by the Decision
     table button; `textBox.ts`: the filled text boxes every note and the decision table

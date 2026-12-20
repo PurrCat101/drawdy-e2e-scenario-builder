@@ -89,6 +89,10 @@ the board, `src/actions.ts` decides what to draw for each button.
   `Scenario  #  Step  Choice  Setup  Test data  Expected result`, one row per test
   step, values with tabs, quotes or line breaks quoted for spreadsheets.
 
+- **OUT-75** The Gherkin text (Copy Gherkin) is `Feature: E2E scenarios` with a `Scenario:`
+  for each scenario; each test step gives `Given` (its setup), `Given test data`, `When`
+  (step - choice) and `Then` (expected result), leaving out what is empty.
+
 ## Starter notes
 
 - **OUT-67** The steps list (DRV-61) is one embedded page, with no frame around it, named

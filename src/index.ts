@@ -63,7 +63,11 @@ export const onEvent: DriverModule["onEvent"] = async (event) => {
     if (await onPlacementEvent(event)) return;
     // the panel follows the selection at once; its poll still catches typing in a note
     if (event.type === "subscription:scene:drawdy-element-selection") {
-        await onPanelMessage({ type: "target" });
+        try {
+            await onPanelMessage({ type: "target" });
+        } catch (e) {
+            await toPanel({ type: "status", text: "Cannot read selection: " + String(e), bad: true });
+        }
         return;
     }
     if (event.type === "subscription:dom:theme-changed") {

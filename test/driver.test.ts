@@ -81,6 +81,11 @@ async function makeHost(opts: { noPreview?: boolean } = {}) {
                     : [...scene.values()];
                 return ok({ drawdyElements: list.map(flat) });
             }
+            case "command:scene:remove-drawdy-elements":
+                return ok({ removed: q.drawdyElementIds.filter((id: string) => scene.delete(id)).length });
+            case "command:scene:update-drawdy-elements":
+                for (const u of q.updates) Object.assign(scene.get(u.drawdyElementId)!, u.properties);
+                return ok();
             case "command:scene:add-drawdy-elements":
                 for (const e of q.elements) scene.set(idOf(e), e);
                 return ok();
@@ -202,10 +207,10 @@ test("UI-06 UI-18: the buttons are in two groups, Draw and Tables, each table wi
     const block = html.slice(html.indexOf('<div class="grp">Draw'), html.indexOf('<div class="more">'));
     // headings and buttons, in the order the user sees them
     const order = [...block.matchAll(/<div class="grp">([^<]+)<\/div>|<button id="([a-z]+)"/g)].map((m) => m[1] ?? m[2]);
-    assert.deepEqual(order, ["Draw", "board", "scflow", "sconly", "flow", "scenarios", "flowcards", "Tables", "table", "copy", "decision", "copydecision", "decisionhtml", "stepslist", "copysteps"]);
+    assert.deepEqual(order, ["Draw", "board", "scflow", "sconly", "flow", "scenarios", "flowcards", "Tables", "table", "copy", "decision", "copydecision", "decisionhtml", "stepslist", "copysteps", "gherkin"]);
     const label = (id: string) => block.match(new RegExp(`<button id="${id}"[^>]*>([^<]*)</button>`))![1];
     assert.deepEqual(order.filter((x) => !/^[A-Z]/.test(x)).map(label), [
-        "Flow + Scenarios", "Scenario flow + steps", "Scenario flow", "Flow", "Scenarios", "Flow per scenario", "Test steps", "Copy", "Decision table", "Copy", "Decision table (interactive)", "Steps list", "Copy",
+        "Flow + Scenarios", "Scenario flow + steps", "Scenario flow", "Flow", "Scenarios", "Flow per scenario", "Test steps", "Copy", "Decision table", "Copy", "Decision table (interactive)", "Steps list", "Copy", "Copy Gherkin",
     ]);
     // Flow + Scenarios is the primary button
     assert.match(block, /<button id="board" class="primary-btn"/);
@@ -1936,6 +1941,40 @@ test("CALC-96: Copy to clipboard walks 20,000 paths for a flow it works out: few
     assert.match(big.lastClip().notes.join(" "), /Reached the limit of 20,000 paths: Pair picks from the first 20,000/);
 });
 
+test("CALC-97: Copy in All is refused for a flow past 1,000 paths, before any work; Pair copies it", async () => {
+    const text = gridFlow(5, 5); // 3,125 paths
+    const h = await makeHost();
+    await h.action("copy", text, "all");
+    assert.match(lastStatus(h).text, /All has more than 1,000 paths/);
+    assert.equal(h.lastClip(), undefined, "nothing is copied");
+    await h.action("copydecision", text, "all");
+    assert.match(lastStatus(h).text, /All has more than 1,000 paths/);
+    await h.action("copy", text, "pair");
+    assert.ok(h.lastClip().scenarios > 0);
+});
+
+test("CALC-98: Copy in Pair is refused past 2,000 pairs of choices, with the number and why; Each is not", async () => {
+    const ok = await makeHost();
+    await ok.action("copy", gridFlow(12, 5), "pair"); // 1,650 pairs
+    assert.ok(ok.lastClip().scenarios > 0);
+    const h = await makeHost();
+    await h.action("copy", gridFlow(15, 6), "pair"); // 3,780 pairs
+    assert.match(lastStatus(h).text, /Pair has 3,780 pairs of choices, more than 2,000, and would take too long to copy/);
+    assert.equal(h.lastClip(), undefined, "nothing is copied");
+    await h.action("copydecision", gridFlow(15, 6), "pair");
+    assert.match(lastStatus(h).text, /3,780 pairs/);
+    await h.action("copy", gridFlow(15, 6), "min");
+    assert.ok(h.lastClip().scenarios > 0);
+});
+
+test("CALC-98: the pairs of choices are counted from the shape: choices of different steps only", async () => {
+    const { choicePairs } = await import("../src/core/limits.ts");
+    const { parseFlowText } = await import("../src/core/syntax.ts");
+    assert.equal(choicePairs(parseFlowText(gridFlow(12, 5)).flow), 1650);
+    assert.equal(choicePairs(parseFlowText(gridFlow(3, 40)).flow), 4800);
+    assert.equal(choicePairs(parseFlowText(gridFlow(1, 9)).flow), 0);
+});
+
 test("CALC-96: a scenario frame selected on the board is copied as drawn, with the board's limit, so the copy matches it", async () => {
     const text = gridFlow(5, 5);
     const h = await makeHost();
@@ -1965,4 +2004,104 @@ test("OUT-74: Flow + Scenarios of a flow that would draw more than 1,500 element
     const ok = await makeHost();
     await ok.action("board", gridFlow(8, 6), "pair");
     assert.match(lastStatus(ok).text, /^Flow and scenarios drawn/);
+});
+
+test("OUT-01: Auto placement clears more than 200 stacked objects", async () => {
+    const { findFree } = await import("../src/selection.ts");
+    const column = Array.from({ length: 201 }, (_, i) => ({ x: 0, y: i * 110, width: 10, height: 10 }));
+    assert.deepEqual(findFree(column.reverse(), 0, 0, 10, 10), [0, 22110]);
+});
+
+test("DRV-62: replacing the entire text detaches a generated path", async () => {
+    const h = await drawn();
+    const note = scenarioNotes(h)[0];
+    note.text = "Changed";
+    h.select(h.idOf(note));
+    assert.equal((await h.lastTarget()).kind, "none");
+});
+
+test("DRV-57 DRV-58: Decision copy includes scenarios in both selected frames", async () => {
+    const h = await drawn();
+    const first = scenarioNotes(h)[0];
+    await h.action("scenarios", FLOW.replace("Login", "Other"));
+    h.select(h.idOf(first), h.idOf(scenarioNotes(h).at(-1)!));
+    await h.action("copydecision");
+    assert.equal(h.lastClip().scenarios, 2);
+    assert.match(h.lastClip().text, /Other/);
+});
+
+test("UI-73 OUT-75: Gherkin copy preserves setup, data and results", async () => {
+    const h = await makeHost();
+    await h.action("gherkin", FLOW);
+    assert.match(h.lastClip().text, /Given stack is up[^]*Given test data user a[^]*When 1. Login[^]*Then dialog opens/);
+});
+
+for (const kind of ["flow", "scenarios"]) test("DRV-82 DRV-83: review and replace a linked " + kind, async () => {
+    const h = await makeHost();
+    const note = { id: "src", type: "shape", text: FLOW, width: 100, height: 100, x: 0, y: 0 };
+    h.add(note);
+    h.select("src");
+    await h.action(kind);
+    const old = h.frames()[0];
+    h.select(h.idOf(old));
+    assert.equal((await h.lastTarget()).linked, "Up to date");
+    note.text = FLOW.replace("Login", "Sign in");
+    assert.equal((await h.lastTarget()).linked, "Outdated");
+    await h.action("regenerate");
+    const review = h.toPanel.at(-1);
+    assert.equal(review.type, "review", review.text);
+    note.text = note.text.replace("Sign in", "Authenticate");
+    await h.panel({ type: "action", action: "regenerate", token: review.token });
+    assert.equal(h.toPanel.at(-1).type, "review");
+    assert.equal(h.frames()[0], old);
+    await h.panel({ type: "action", action: "regenerate", token: h.toPanel.at(-1).token });
+    assert.equal(h.toPanel.at(-1).text, "Frame regenerated");
+    assert.equal(h.frames().length, 1);
+    assert.ok(!h.scene.has(h.idOf(old)));
+    assert.deepEqual(h.frames()[0].position, old.position);
+    assert.ok(h.find(e => e.text?.includes("Authenticate") && e.frameId).length);
+});
+
+test("DRV-83: Regenerate refuses a frame with user content", async () => {
+    const h = await makeHost();
+    h.add({ id: "src", text: FLOW });
+    h.select("src");
+    await h.action("scenarios");
+    const frameId = h.idOf(h.frames()[0]);
+    h.add({ id: "mine", frameId, text: "keep" });
+    h.select(frameId);
+    await h.action("regenerate");
+    assert.match(h.toPanel.at(-1).text, /contents changed/);
+    assert.ok(h.scene.has("mine"));
+});
+
+test("UI-71 UI-72 UI-74 DRV-84: Panel displays coverage, saves a template and confirms the reviewed frame", async () => {
+    const { previewOf } = await import("../src/core/preview.ts");
+    const p = loadPanel();
+    try {
+        const e = p.els;
+        e.t.value = FLOW;
+        e.saveTemplate.onclick();
+        e.t.value = "";
+        e.loadTemplate.onclick();
+        assert.equal(e.t.value, FLOW);
+        p.send({ type: "counts", ...previewOf(FLOW) });
+        assert.match(e.coverage.textContent, /Paths .*choice .*pair /);
+        p.send({ type: "target", kind: "frame", n: 2, frameId: "f", linked: "Outdated" });
+        // an outdated frame asks for its review by itself, with no token
+        assert.equal(e.linked.hidden, false);
+        assert.equal(p.sent.at(-1).action, "regenerate");
+        assert.equal(p.sent.at(-1).token, undefined);
+        assert.equal(e.replaceFrame.disabled, true);
+        p.send({ type: "review", token: "r", text: "Changes" });
+        assert.equal(e.replaceFrame.disabled, false);
+        assert.equal(e.diff.textContent, "Changes");
+        e.replaceFrame.onclick();
+        assert.equal(p.sent.at(-1).token, "r");
+        // up to date, or no source: nothing is shown
+        p.send({ type: "target", kind: "frame", n: 2, frameId: "g", linked: "Up to date" });
+        assert.equal(e.linked.hidden, true);
+        p.send({ type: "target", kind: "frame", n: 2, frameId: "h", linked: "Source unavailable" });
+        assert.equal(e.linked.hidden, true);
+    } finally { p.restore(); }
 });
