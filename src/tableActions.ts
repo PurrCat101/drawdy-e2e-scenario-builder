@@ -4,7 +4,7 @@ import { renderScenarioTables } from "./scenarioTable";
 import { drawFlowCards, type FlowSource } from "./flowCards";
 import { scenarioRows, flowStepRows, flowStepsToTsv, scenariosToTsv, type ScenarioItem } from "./core/testSteps";
 import { analyze, COPY_BUDGET_MS, COPY_LIMIT, FULL_BUDGET_MS, PATH_LIMIT } from "./core/analysis";
-import { heightNote, limitNotes, tooManyElements, withLimits } from "./core/limits";
+import { heightNote, limitNotes, tooBigToCopy, tooManyElements, withLimits } from "./core/limits";
 import { rehydrate } from "./core/job";
 import { runPick } from "./pickWorker";
 import { MODE_LABEL, orderScenarios } from "./core/scenarioText";
@@ -44,7 +44,10 @@ type Collected = { scenarios: ScenarioItem[]; anchor: Box; label: string; source
  */
 const picksOf = async (flow: Flow, notes: Set<string>, mode: Mode, big: boolean): Promise<Scenario[]> => {
     if (big) {
-        await toPanel({ type: "progress", text: "Finding paths for copy...", cancel: true });
+        // CALC-97, CALC-98: a copy that is too big is refused before any work is done
+        const why = tooBigToCopy(flow, mode, () => analyze(flow, FULL_BUDGET_MS, PATH_LIMIT).gen.capped);
+        if (why) throw new Error("Copy: " + why);
+        await toPanel({ type: "progress", text: "Finding paths for copy..." });
         const r = await runPick({ flow, mode, budgetMs: COPY_BUDGET_MS, limit: COPY_LIMIT });
         r.notes.forEach((n) => notes.add(n));
         return rehydrate(flow, r.items);

@@ -1,5 +1,4 @@
 import { linkedSource, regenerate } from "./regenerate";
-import { cancelPicks } from "./pickWorker";
 import { modeOr, type Flow, type Mode } from "./core/flow";
 import { hasMarker } from "./core/syntax";
 import { addPreviews, previewOf, previewOfFlow } from "./core/preview";
@@ -55,7 +54,6 @@ const frameSource = (el: Picked | undefined, flow: Flow | undefined): Source | n
 /** Messages from the panel's page. */
 export async function onPanelMessage(m: any) {
     if (!m || typeof m !== "object") return;
-    if (m.type === "cancelCopy") { cancelPicks(); return; }
     if (m.type === "preview") {
         // a selected flow note or frame wins over the paste box, as it does for the buttons
         if (shown !== null) return;

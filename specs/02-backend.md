@@ -31,7 +31,6 @@ There is no server: nothing leaves the user's browser.
   | `template` | `id`, `place` | drop a starter note |
   | `place` | `how` (`auto` or `cancel`) | what to do with the held block (DRV-73, DRV-74) |
   | `action` | `action`, `text`, `mode`, `place` (`hand` or `auto`, DRV-70) | a button: `flow`, `scenarios`, `board` (Flow + Scenarios), `table` (Test steps), `stepslist` (Steps list), `decision`, `decisionhtml` (the interactive decision table, DRV-78), `copy` (copy the test steps or a selected table), `copydecision` (copy the decision table), `copysteps` (copy the steps list), `gherkin` (UI-73), `regenerate` (with `token` to confirm, DRV-83) |
-  | `cancelCopy` | | end the running copy worker (DRV-81) |
 
 - **DRV-11** Driver → panel:
 
@@ -172,8 +171,7 @@ Code: `src/placement.ts`.
   starts itself, from a script built from the pure core, so a long walk never stalls the
   driver. Without a worker, or when it breaks, the same work runs in the driver with the same
   answer; a worker silent for 60 seconds is ended and the press is answered with that.
-  `cancelCopy` ends the worker and the press is answered with "Copy cancelled"; work done in
-  the driver cannot be cancelled.
+  There is no way to cancel it: a copy that would be too big is refused first (CALC-97).
   Frames and notes already on the board are copied as drawn, in the driver.
 - **DRV-61** Steps list: draws every step and every choice of the whole flow as one table
   (OUT-67), below the selection or in view, from the first of these that applies, as for

@@ -3,8 +3,10 @@
 ## 0.10.0
 
 - Review changes and replace one outdated linked Flow or Scenarios frame from its board note.
+- Copy is refused before it starts when it would be too big, and says why: All for more than
+  1,000 paths, Pair for more than 2,000 pairs of choices (use Each). Nothing needs cancelling.
 - See coverage and validation in the panel, copy Gherkin and save a custom template.
-- Cancel active copy workers and see progress for batched drawings.
+- See progress for batched drawings.
 - Fix placement on dense boards, stale paths after note edits and decision tables
   spanning several frames. Read selected notes' parent frames together.
 

@@ -42,7 +42,7 @@ frames and drawings from the paste box have no source link.
 Open **Coverage & validation** to check the current mode or **Copy Gherkin**.
 Coverage compares the selected paths with listed paths. For previews above 300
 paths use the scenario frame. Check limit warnings before interpreting percentages.
-**Cancel copy** stops an active worker. Synchronous fallback work cannot be interrupted.
+Copy is refused, with the reason, for All past 1,000 paths and for Pair past 2,000 pairs of choices: use Each.
 **Write flow** has one custom template slot. Saving replaces the previous template.
 It uses webview local storage if available and otherwise lasts for this session.
 

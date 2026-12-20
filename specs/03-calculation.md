@@ -87,6 +87,23 @@ check), `src/core/analysis.ts` (remembering results).
   Another limit is another list of paths, so the remembered answers (CALC-22) are kept
   per limit.
 
+- **CALC-97** Copy in **All** for a flow it works out itself is refused, before any work
+  is done, when the flow has more than 1,000 paths (the board's limit): the status says so and
+  to choose Pair or Each, or to cut the flow with needs or sets, and nothing is copied. Why: All
+  of a big flow is a table as many columns wide as it has paths, and a walk that cannot be
+  stopped. Pair and Each still walk up to 20,000 paths (CALC-96). A scenario frame or scenario
+  note is copied as drawn and has no such check.
+
+- **CALC-98** Copy in **Pair** for a flow it works out itself is refused, before any work is
+  done, when the flow has more than 2,000 pairs of choices: the status says the number and
+  why (it would take too long) and to choose Each, or to cut the flow with needs or sets, and
+  nothing is copied. A pair of choices is one choice of a step with one of another step, counted
+  from the shape of the flow with no walk, so it counts a pair that `needs` or `sets` make
+  impossible too. Why: the time of Pair grows with this number, about 4 s at 1,650 pairs
+  (12 steps of 5 choices), 17 s at 3,780 and 2 minutes at 12,160, and a copy cannot be
+  stopped. Each is never refused (2.5 s at 160 choices). A scenario frame or scenario note is
+  copied as drawn and has no such check.
+
 ## Priority
 
 - **CALC-25** A scenario's priority is the most important `P` on its choices, that is

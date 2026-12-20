@@ -30,7 +30,7 @@
   button::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
   button > span { text-align: center; }
   #flowcards::before { display: none; }
-  #regen::before, #replaceFrame::before, #dismiss::before, .ghost::before, #back::before, #pull::before, #place button::before, .seg button::before { display: none; }
+  #replaceFrame::before, .ghost::before, #back::before, #pull::before, #place button::before, .seg button::before { display: none; }
   #board { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
   #flow { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='9' y='2' width='6' height='5' rx='1'/%3E%3Crect x='2' y='17' width='6' height='5' rx='1'/%3E%3Crect x='16' y='17' width='6' height='5' rx='1'/%3E%3Cpath d='M12 7v4M5 17v-3h14v3' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
   #scenarios { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7z' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); }
@@ -164,7 +164,7 @@
       <summary>Coverage &amp; validation</summary>
       <div id="coverage"></div>
       <div id="validation"></div>
-      <button id="gherkin" title="Copy test steps as a Gherkin feature">Copy Gherkin</button>
+      <button id="gherkin" class="cp" title="Copy test steps as a Gherkin feature">Copy Gherkin</button>
     </details>
     <div class="more">
       <button id="write" title="Write or paste a flow here instead of on the board"><span>Write flow</span></button>
@@ -210,7 +210,6 @@
         <button id="place-auto" title="Put the result in free space and fly to it">Auto</button>
       </span>
     </div>
-    <button id="cancelCopy" hidden>Cancel copy</button>
     <div class="status" id="status" role="status" aria-live="polite"></div>
   </footer>
   <textarea id="clip" readonly tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;min-height:0;opacity:0"></textarea>
@@ -239,7 +238,6 @@
   var busy = false, busyTimer = null, slowTimer = null, lastOk = null;
   function setBusy(on) {
     busy = on;
-    if (!on) $('cancelCopy').hidden = true;
     clearTimeout(busyTimer);
     clearTimeout(slowTimer);
     // a quick answer changes nothing on screen: the buttons go off and the ring comes only after SLOW_MS
@@ -504,7 +502,6 @@
     $('t').value = saved;
     preview();
   };
-  $('cancelCopy').onclick = function () { send({type:'cancelCopy'}); };
   var reviewKey = '';
   function review(confirmToken) {
     send({type:'action', action:'regenerate', token:confirmToken});
@@ -527,7 +524,6 @@
       if (busy) {
         clearTimeout(slowTimer);
         paintButtons(true);
-        $('cancelCopy').hidden = !m.cancel;
         setStatus(m.text, false, true);
       }
     } else if (m.type === 'fill') {

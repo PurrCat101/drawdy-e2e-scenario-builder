@@ -13,7 +13,7 @@ const grid = (steps: number, choices: number) =>
     "@builder\n" + Array.from({ length: steps }, (_, i) => `${i + 1}. s${i}\n` + Array.from({ length: choices }, (_, j) => `   - c${i}_${j}`).join("\n")).join("\n");
 
 test("CALC-95: the limits are one list, each with a name that holds its number and the rule it is checked by", () => {
-    assert.deepEqual(LIMITS.map((l) => l.id), ["paths", "walk", "time", "decision", "height", "elements"]);
+    assert.deepEqual(LIMITS.map((l) => l.id), ["paths", "walk", "time", "pairs", "decision", "height", "elements"]);
     for (const l of LIMITS) {
         assert.match(l.name, /\d/, l.id + " has its number in its name");
         assert.match(l.rule, /^(CALC|DRV|OUT)-\d+$/);

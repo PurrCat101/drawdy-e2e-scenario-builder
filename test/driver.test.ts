@@ -1941,6 +1941,40 @@ test("CALC-96: Copy to clipboard walks 20,000 paths for a flow it works out: few
     assert.match(big.lastClip().notes.join(" "), /Reached the limit of 20,000 paths: Pair picks from the first 20,000/);
 });
 
+test("CALC-97: Copy in All is refused for a flow past 1,000 paths, before any work; Pair copies it", async () => {
+    const text = gridFlow(5, 5); // 3,125 paths
+    const h = await makeHost();
+    await h.action("copy", text, "all");
+    assert.match(lastStatus(h).text, /All has more than 1,000 paths/);
+    assert.equal(h.lastClip(), undefined, "nothing is copied");
+    await h.action("copydecision", text, "all");
+    assert.match(lastStatus(h).text, /All has more than 1,000 paths/);
+    await h.action("copy", text, "pair");
+    assert.ok(h.lastClip().scenarios > 0);
+});
+
+test("CALC-98: Copy in Pair is refused past 2,000 pairs of choices, with the number and why; Each is not", async () => {
+    const ok = await makeHost();
+    await ok.action("copy", gridFlow(12, 5), "pair"); // 1,650 pairs
+    assert.ok(ok.lastClip().scenarios > 0);
+    const h = await makeHost();
+    await h.action("copy", gridFlow(15, 6), "pair"); // 3,780 pairs
+    assert.match(lastStatus(h).text, /Pair has 3,780 pairs of choices, more than 2,000, and would take too long to copy/);
+    assert.equal(h.lastClip(), undefined, "nothing is copied");
+    await h.action("copydecision", gridFlow(15, 6), "pair");
+    assert.match(lastStatus(h).text, /3,780 pairs/);
+    await h.action("copy", gridFlow(15, 6), "min");
+    assert.ok(h.lastClip().scenarios > 0);
+});
+
+test("CALC-98: the pairs of choices are counted from the shape: choices of different steps only", async () => {
+    const { choicePairs } = await import("../src/core/limits.ts");
+    const { parseFlowText } = await import("../src/core/syntax.ts");
+    assert.equal(choicePairs(parseFlowText(gridFlow(12, 5)).flow), 1650);
+    assert.equal(choicePairs(parseFlowText(gridFlow(3, 40)).flow), 4800);
+    assert.equal(choicePairs(parseFlowText(gridFlow(1, 9)).flow), 0);
+});
+
 test("CALC-96: a scenario frame selected on the board is copied as drawn, with the board's limit, so the copy matches it", async () => {
     const text = gridFlow(5, 5);
     const h = await makeHost();

@@ -176,8 +176,8 @@ control: flows are written on the board, not in the panel.
 - **UI-74** Under **Write flow**, **Save template** keeps the text box text in the one custom
   template slot (the webview's local storage, else for this session only). **Load template**
   puts it back, only into an empty text box or one that already holds it.
-- **UI-75** While a copy is being worked out in the worker (DRV-81) the footer has a
-  **Cancel copy** button, which sends `cancelCopy`.
+- **UI-75** (removed) The **Cancel copy** button and its `cancelCopy` message. A copy that
+  would be too big is refused before it starts (CALC-97) instead of being cancelled.
 
 ## Theme
 
